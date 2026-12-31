@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: defaultSettings)
+        if UserDefaults.standard.string(forKey: "wallpaperLook") == "tree" { UserDefaults.standard.removeObject(forKey: "wallpaperLook") } // was in 1.0
         guard Welcome.isDue(UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")) else { return launch() }
         UserDefaults.standard.set(false, forKey: "welcomed")
         let window = NSWindow(contentViewController: NSHostingController(rootView: Welcome(quit: { NSApp.terminate(nil) }, done: { [weak self] in
@@ -164,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = settingsWindow ?? NSWindow(contentViewController: NSHostingController(rootView: SettingsView(island: island) { [weak self] done in
             self?.calendar?.requestAccess(done)
         }))
-        window.title = "Настройки Notchcore"
+        window.title = String(localized: "Настройки Notchcore")
         window.styleMask = [.titled, .closable, .resizable] // only in height
         window.isReleasedWhenClosed = false
         if settingsWindow == nil {
@@ -339,7 +340,7 @@ func selfTest() {
     }
     precondition(CalendarEvent.upcoming(in: [event(40), event(14), event(9), event(1, allDay: true)], at: now, lead: 15)?.id == "9.0")
     precondition(CalendarEvent.upcoming(in: [event(16), event(-6)], at: now, lead: 15) == nil)
-    precondition(event(-4).countdown(at: now) == "сейчас" && event(8.2).countdown(at: now) == "9 мин")
+    precondition(event(-4).countdown(at: now) == String(localized: "сейчас") && event(8.2).countdown(at: now) == String(localized: "\(9) мин"))
     precondition(CalendarEvent.meetingLink(in: "Повестка https://example.com, вход https://us02web.zoom.us/j/1?pwd=a")?.host() == "us02web.zoom.us")
     precondition(CalendarEvent.meetingLink(in: "https://notzoom.us/j/1 http://zoom.us/j/1") == nil)
 
@@ -430,7 +431,7 @@ func selfTest() {
         flies(0.3, ending: true)
         precondition(nose.cover == 0 && !nose.folded)
     }
-    precondition(NotchFlight.reading(ahead: 3.21, flight: 1, air: 5, gather: 0) == ("ДО ДРОПА", "03.2") && NotchFlight.reading(ahead: 60, flight: 1, air: 5, gather: 0) == ("В ПОЛЁТЕ", "05.0") && NotchFlight.reading(ahead: nil, flight: 0, air: 0, gather: 0.5) == ("ЗАРЯД", "0.50"))
+    precondition(NotchFlight.reading(ahead: 3.21, flight: 1, air: 5, gather: 0) == (String(localized: "ДО ДРОПА"), "03.2") && NotchFlight.reading(ahead: 60, flight: 1, air: 5, gather: 0) == (String(localized: "В ПОЛЁТЕ"), "05.0") && NotchFlight.reading(ahead: nil, flight: 0, air: 0, gather: 0.5) == (String(localized: "ЗАРЯД"), "0.50"))
     precondition(NotchFlight.pick("turns", jump: 1) != NotchFlight.pick("turns", jump: 2) && NotchFlight.pick("off", jump: 1) == .off && NotchFlight.pick("reactor", jump: 2) == .reactor)
     precondition(MetersView.gpu == nil || Lens(MetersView.gpu) != nil) // its shader is compiled only when it is needed
     var jump = Lens.Jump()
@@ -562,10 +563,6 @@ func selfTest() {
         precondition(light(178, 77) > 150 && light(78, 177) > 150 && light(78, 78) < 100 && light(178, 178) < 100)
     }
 
-    // The tree is one line without gaps from the ground up to the star, with as many places after a kick.
-    let tree = Tree.line([1710, 1107], step: 2, hop: 0)
-    precondition(zip(tree, tree.dropFirst()).allSatisfy { abs($0.x - $1.x) <= 2.01 && abs($0.y - $1.y) < 5 } && tree[0].y == 0 && tree.last!.y > 500)
-    precondition(tree.count == Tree.line([1710, 1107], step: 2, hop: 1).count && tree.allSatisfy { abs($0.x) < 400 && $0.y >= 0 && $0.y < 700 })
 
     // Every figure has a place for each point of the straight line, leaves no holes, and stays on the screen.
     let wall = SIMD2<Float>(1710, 1107), flat = Sketch.flat(wall)
@@ -597,11 +594,10 @@ func selfTest() {
     precondition(hypot(Plot.weight(3).x, Plot.weight(3).y) > 0.24 && hypot(Plot.weight(2).x, Plot.weight(2).y) < 0.02 && Plot.flight.allSatisfy { abs($0.x) < 25 && abs($0.y) < 32 && $0.z > 0 && $0.z < 55 })
     precondition(Plot.columns(2).count == 4 && Plot.columns(2.5).count == 8 && abs(Plot.columns(6).reduce(0, +) * .pi / 64 - 2) < 0.001 && courses.count == 11)
     precondition((0..<Plot.pendulums).allSatisfy { Plot.swing($0, 0) == 1 && abs(Plot.swing($0, Plot.meeting) - 1) < 0.001 } && abs(Plot.swing(0, Plot.meeting / 4)) < 0.01 && Plot.swing(1, Plot.meeting / 4) > 0.99)
-    // Wound sound shows the other tones too; the second color is not the first one's neighbour; the upper formula leaves its place only for a high line.
+    // Wound sound shows the other tones too; the second color is not the first one's neighbour.
     let mates = Formula.mates(Formula.spectrum(chord), 48000, .init(high: 0.2, hertz: 95)), blend = (0..<256).map { SIMD3<Float>(Float($0), 40, 255 - Float($0)) }
     precondition(mates.count == 2 && abs(mates[0].x * 95 - 55) < 1.5 && mates[0].y == 1 && Formula.mates(Formula.spectrum(chord), 48000, .init(high: 0.5, hertz: 41)).isEmpty)
     precondition(hypot(Plot.weight(2.25, [[0.75, 1]]).x, Plot.weight(2.25, [[0.75, 1]]).y) > 0.1 && Formula.mate(blend, of: blend[230], last: 230) == 90 && Formula.mate(blend, of: blend[100], last: 240) == 240)
-    precondition(Formula.lift(60, 460, 122) == 0 && Formula.lift(230, 460, 122) > 50 && Formula.lift(900, 460, 122) < 160)
     precondition(Plot.knot(440) == (3, 2) && Plot.knot(55) == (3, 2) && Plot.knot(466.2) == (4, 3) && printed.contains("\\sin(3t)"))
     precondition(Formula.pace(0) == 1 && Formula.pace(120) == 1 && Formula.pace(174) > 1.5 && Formula.pace(80) < 0.7 && Formula.pace(400) == 2)
     precondition(Typeset.kept(["T", "=", "1", "bar", "f", "frame"], ["T", "=", "1", "bar", "5", "5"]).map(\.new) == [0, 1, 2, 3])

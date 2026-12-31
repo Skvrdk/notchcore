@@ -359,7 +359,7 @@ struct MetersView: NSViewRepresentable {
                         CGRect(x: Self.place(of: decade * Double(i)) * w, y: 0, width: hair, height: h).fill()
                     }
                 }
-                for (hertz, name) in [(100.0, "100"), (1000, "1к"), (10000, "10к")] where h > 60 && Self.place(of: hertz) * w + 18 < w {
+                for (hertz, name) in [(100.0, "100"), (1000, String(localized: "1к")), (10000, String(localized: "10к"))] where h > 60 && Self.place(of: hertz) * w + 18 < w {
                     write(name, at: CGPoint(x: Self.place(of: hertz) * w + 3, y: h - 6), NSColor(white: 0.5, alpha: 1), size: 7, align: 0)
                 }
             default: break
@@ -492,7 +492,7 @@ struct MetersView: NSViewRepresentable {
             badgeUnit.frame = CGRect(x: 0, y: y > area.height / 2 ? 21 : 0, width: 34, height: 10)
             badge.frame = CGRect(x: area.minX + 42, y: bounds.height - area.minY - y - 15.5, width: 34, height: 31)
             if loudest.decibels > -60 {
-                note.string = (note.frame.width > 100 ? String(format: "%.1fдБ ", loudest.decibels) : "") + String(format: "%.1fГц ", loudest.hertz) + MetersView.note(loudest.hertz)
+                note.string = (note.frame.width > 100 ? String(format: String(localized: "%.1fдБ "), loudest.decibels) : "") + String(format: String(localized: "%.1fГц "), loudest.hertz) + MetersView.note(loudest.hertz)
             } else {
                 note.string = ""
             }

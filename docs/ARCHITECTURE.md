@@ -37,12 +37,13 @@ The current track comes another way. macOS answers only its own programs about i
 | Area | Files |
 | --- | --- |
 | App, windows, self-test | `main.swift` |
+| Texts in English and Russian | `Resources`, `strings.py` |
 | Island | `IslandView`, `Settings`, `Welcome` (first launch), `MenuBar` (free space in the menu bar), `FullScreen` |
 | System | `System` (track, battery, sound output), `MediaKeys` (volume, brightness), `Calendar`, `Weather`, `Lyrics`, `LockScreen` |
 | Sound | `LiveWave`, `SoundMeters`, `Course`, `Recall` |
 | Strip and frame | `MetersView`, `ScreenFrame`, `NotchFlight` |
 | Edge light | `EdgeGlow`, `EdgeFire`, `EdgeLooks` |
-| Wallpaper | `Wallpaper`, `Beam` (stereo figures), `Tree`, `Shapes` and `Sketch` (line figures, plucking), `Formula` and `Plot`, `Seal` (pentagram), `Lens` (hyperspeed), `Glass` (glow) |
+| Wallpaper | `Wallpaper`, `Beam` (stereo figures), `Shapes` and `Sketch` (line figures, plucking), `Formula` and `Plot`, `Seal` (pentagram), `Lens` (hyperspeed), `Glass` (glow) |
 | Windows' toys | `Overlay` (what they share), `Toys`, `Drop` |
 | Colour | `Dye` |
 
@@ -69,6 +70,10 @@ Every setting is a UserDefaults key listed in `defaultSettings` in `Settings.swi
 ## Releases
 
 Raise `VERSION` in `build.sh`, run `./installer.sh` and attach `Notchcore-<version>.pkg` to a GitHub release with the tag `v<version>`. Build releases on the Mac that has the `Notchcore Local Signing` certificate: with the same signature people keep their Accessibility permission after an update. The installer that GitHub Actions builds after each push is signed ad hoc and is only for checking.
+
+## Languages
+
+The Russian texts in `Sources` are the keys, and `Resources/en.lproj/Localizable.strings` has the English ones. SwiftUI looks up a literal in `Text`, `Toggle` or `Section` by itself; a text that is a `String` needs `String(localized:)`. `build.sh` runs `strings.py`, which stops the build when a text has no translation. For another language, copy `en.lproj` and add its name to `LanguagePicker`.
 
 ## Adding things
 

@@ -19,17 +19,17 @@ enum Toy: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .sand: "Песок"
-        case .bars: "Эквалайзер на окнах"
-        case .wave: "Волна по краям окон"
-        case .strings: "Струны"
-        case .cubes: "Кубики"
-        case .figure: "Гуляющая фигура"
-        case .drops: "Капли с мордочками"
-        case .bolts: "Разряды"
-        case .spikes: "Шипы"
-        case .sight: "Захват цели"
-        case .seismograph: "Сейсмограф под окнами"
+        case .sand: String(localized: "Песок")
+        case .bars: String(localized: "Эквалайзер на окнах")
+        case .wave: String(localized: "Волна по краям окон")
+        case .strings: String(localized: "Струны")
+        case .cubes: String(localized: "Кубики")
+        case .figure: String(localized: "Гуляющая фигура")
+        case .drops: String(localized: "Капли с мордочками")
+        case .bolts: String(localized: "Разряды")
+        case .spikes: String(localized: "Шипы")
+        case .sight: String(localized: "Захват цели")
+        case .seismograph: String(localized: "Сейсмограф под окнами")
         }
     }
 }
@@ -1053,7 +1053,7 @@ final class Stage: Overlay {
         if last - noted > 0.1 { // faster could not be read
             noted = last
             let meters = look.island.meters, (loudest, loudness) = meters.lock.withLock { (meters.loudest, meters.loudness) }
-            if loudest.decibels > -60, loudest.hertz > 0 { notes = [String(format: "%.1f Гц", loudest.hertz), String(format: "%.1f дБ", loudest.decibels), String(format: "%.1f LUFS", loudness)] }
+            if loudest.decibels > -60, loudest.hertz > 0 { notes = [String(format: String(localized: "%.1f Гц"), loudest.hertz), String(format: String(localized: "%.1f дБ"), loudest.decibels), String(format: "%.1f LUFS", loudness)] }
         }
         let flash = exp(-slam / 0.12)
 
@@ -1176,7 +1176,7 @@ final class Stage: Overlay {
         pages.append(Page(key: 0, low: low, high: high, strokes: start..<strokes.count, exact: true))
         if last - noted > 0.1 {
             noted = last
-            if loudest.decibels > -60, loudest.hertz > 0 { notes[0] = MetersView.note(loudest.hertz) + String(format: " %.1f Гц", loudest.hertz) }
+            if loudest.decibels > -60, loudest.hertz > 0 { notes[0] = MetersView.note(loudest.hertz) + String(format: String(localized: " %.1f Гц"), loudest.hertz) }
         }
         labels.append(Label(text: notes[0], place: SIMD2(high.x - 112, low.y + 5), tone: 0.85, all: life))
     }

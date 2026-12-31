@@ -1,0 +1,2 @@
+NSAudioCaptureUsageDescription = "Notchcore измеряет громкость музыки, чтобы волна в островке двигалась под звук. Звук не сохраняется.";
+NSCalendarsFullAccessUsageDescription = "Notchcore показывает ближайшие события в островке.";

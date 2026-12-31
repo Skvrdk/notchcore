@@ -13,12 +13,12 @@ enum FrameLook: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .wave: "Волна"
-        case .spectrum: "Спектр"
-        case .heat: "Спектрограмма"
-        case .level: "Уровни"
-        case .clash: "Столкновение"
-        case .scope: "Осциллограф"
+        case .wave: String(localized: "Волна")
+        case .spectrum: String(localized: "Спектр")
+        case .heat: String(localized: "Спектрограмма")
+        case .level: String(localized: "Уровни")
+        case .clash: String(localized: "Столкновение")
+        case .scope: String(localized: "Осциллограф")
         }
     }
 }

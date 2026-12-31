@@ -1,0 +1,2 @@
+NSAudioCaptureUsageDescription = "Notchcore measures how loud the music is, so that the picture moves with it. The sound is never saved.";
+NSCalendarsFullAccessUsageDescription = "Notchcore shows your next events in the notch.";

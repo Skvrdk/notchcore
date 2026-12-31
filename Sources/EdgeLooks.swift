@@ -6,14 +6,14 @@ enum EdgeLook: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .fire: "Огонь"
-        case .waves: "Волны"
-        case .comet: "Комета"
-        case .lightning: "Молнии"
-        case .sparks: "Искры"
-        case .equalizer: "Эквалайзер"
-        case .garland: "Гирлянда"
-        case .hole: "Чёрная дыра"
+        case .fire: String(localized: "Огонь")
+        case .waves: String(localized: "Волны")
+        case .comet: String(localized: "Комета")
+        case .lightning: String(localized: "Молнии")
+        case .sparks: String(localized: "Искры")
+        case .equalizer: String(localized: "Эквалайзер")
+        case .garland: String(localized: "Гирлянда")
+        case .hole: String(localized: "Чёрная дыра")
         }
     }
 

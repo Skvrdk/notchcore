@@ -115,8 +115,8 @@ final class NotchFlight {
 
     /// What the right side counts: the seconds to a known drop, else those in flight, else the charge.
     static func reading(ahead: Float?, flight: Float, air: Float, gather: Float) -> (label: String, value: String) {
-        if let ahead, ahead > 0, ahead < 20 { return ("ДО ДРОПА", String(format: "%04.1f", ahead)) }
-        return flight > 0.3 ? ("В ПОЛЁТЕ", String(format: "%04.1f", min(air, 99.9))) : ("ЗАРЯД", String(format: "%.2f", min(max(gather, 0), 1)))
+        if let ahead, ahead > 0, ahead < 20 { return (String(localized: "ДО ДРОПА"), String(format: "%04.1f", ahead)) }
+        return flight > 0.3 ? (String(localized: "В ПОЛЁТЕ"), String(format: "%04.1f", min(air, 99.9))) : (String(localized: "ЗАРЯД"), String(format: "%.2f", min(max(gather, 0), 1)))
     }
 
     /// The panel's blocks: a number on each side, thrust below them and the sound's pitches beside them, all mirrored around the notch.
@@ -125,7 +125,7 @@ final class NotchFlight {
         if stale > 0.1, texts.label.isEmpty || signal.flight > 0.3 || gather > 0.02 { // faster could not be read; the last numbers stay while it fades
             stale = 0
             let right = Self.reading(ahead: signal.ahead, flight: signal.flight, air: air, gather: gather), new = (label: right.label, left: String(format: "%04.1f", min(pace, 99.9)), right: right.value)
-            if new != texts || dots.isEmpty { texts = new; dots = ["СКОРОСТЬ", new.label, new.left, new.right].map { Tube.Screen.dots(of: $0, tight: false) } }
+            if new != texts || dots.isEmpty { texts = new; dots = [String(localized: "СКОРОСТЬ"), new.label, new.left, new.right].map { Tube.Screen.dots(of: $0, tight: false) } }
         }
         let blocks = plates[frames % plates.count].contents().bindMemory(to: MetersView.Block.self, capacity: Self.capacity), light = simd_smoothstep(0.6, 1, cover), slim = tall < 60
         frames += 1

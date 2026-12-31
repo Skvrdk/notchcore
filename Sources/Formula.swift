@@ -209,12 +209,6 @@ final class Formula {
     }
     static func bright(_ c: SIMD3<Float>) -> SIMD3<Float> { c.max() > 1 && c.max() < 225 ? c * (225 / c.max()) : c }
 
-    /// How far the upper formula goes up from the middle of its quarter: only when the line, `crest` high, would run over it, and not farther than the menu bar.
-    static func lift(_ crest: Float, _ quarter: Float, _ cell: Float) -> Float {
-        let room = 0.62 * cell
-        return min(max(crest + 8 + room - quarter / 2, 0), max(quarter / 2 - room, 0))
-    }
-
     /// The derivations, with the loudness and the pitch that are heard now.
     static func courses(_ wave: Wave) -> [[String]] {
         func short(_ x: Float) -> String { String(format: x < 10 ? "%.2f" : x < 100 ? "%.1f" : "%.0f", x) }
@@ -251,7 +245,7 @@ final class Formula {
     private let places = [CALayer(), CALayer()], plots = [Plot(), Plot()]
     /// They take turns: the second one comes a little later.
     private var boards = [Board(), Board(time: 0)], shown: Float = 0, kicked = false
-    private var ink = SIMD3<Float>.zero, pair = SIMD3<Float>(repeating: 255), age: Float = 0, crest: Float = 0, lifted: Float = 0
+    private var ink = SIMD3<Float>.zero, pair = SIMD3<Float>(repeating: 255), age: Float = 0
     /// Seconds that a change takes, that a formula stays at least when a kick comes, and at most.
     private static let change: Float = 1.2, rest: Float = 2, most: Float = 4.5
 
@@ -266,8 +260,8 @@ final class Formula {
 
     func kick() { kicked = true }
 
-    /// `middle` is where the axes cross, `top` the upper edge under the menu bar, `cell` a square of the grid, `crest` how far the line goes up; `drawn`: with a graph beside each formula, in the quarter that is free, in `other` color where it has two.
-    func step(_ pass: Float, on: Bool, _ meters: SoundMeters, wide: CGFloat, middle: CGFloat, top: CGFloat, hop: Float, cell: CGFloat, crest: Float, drawn: Bool, color: SIMD3<Float>, other: SIMD3<Float>) {
+    /// `middle` is where the axes cross, `top` the upper edge under the menu bar, `cell` a square of the grid; `drawn`: with a graph beside each formula, in the quarter that is free, in `other` color where it has two.
+    func step(_ pass: Float, on: Bool, _ meters: SoundMeters, wide: CGFloat, middle: CGFloat, top: CGFloat, hop: Float, cell: CGFloat, drawn: Bool, color: SIMD3<Float>, other: SIMD3<Float>) {
         shown = on ? min(shown + pass / 0.8, 1) : max(shown - pass / 0.3, 0)
         defer { kicked = false }
         guard shown > 0 else {
@@ -280,11 +274,9 @@ final class Formula {
         layer.isHidden = false
         layer.opacity = shown * (0.7 + 0.3 * min(hop, 1))
         pair += (other - pair) * (1 - exp(-pass / 0.5))
-        // Up at once, down only after the line has been low for a while.
-        self.crest = max(crest, self.crest * exp(-pass / 5))
-        lifted += (Self.lift(self.crest, Float(top - middle), Float(cell)) - lifted) * (1 - exp(-pass / 0.4))
         for i in 0..<2 {
-            let y = i == 0 ? (middle + top + 2 * CGFloat(lifted)).rounded() / 2 : (middle / 2).rounded()
+            // The upper one stays between the strip of meters and the line, wherever the line goes.
+            let y = (i == 0 ? middle + 0.7 * (top - middle) : middle / 2).rounded()
             places[i].position = CGPoint(x: (wide * (i == 0 ? 0.25 : 0.75)).rounded(), y: y)
             (plots[i].layer.position, plots[i].layer.isHidden) = (CGPoint(x: (wide * (i == 0 ? 0.75 : 0.25)).rounded(), y: y + (i == 0 ? 0 : 12)), !drawn)
         }

@@ -56,6 +56,39 @@ struct LoginToggle: View {
     }
 }
 
+/// macOS reads the language when an app starts, so another one needs a restart.
+struct LanguagePicker: View {
+    private static var stored: String { // System Settings writes it too, with the region
+        let name = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String])?.first?.prefix(2) ?? ""
+        return ["en", "ru"].contains(name) ? String(name) : ""
+    }
+    private static let started = stored
+    @State private var language = stored
+
+    var body: some View {
+        // Both names, so that it can be found in either language.
+        Picker(selection: $language) {
+            Text("Как в системе").tag("")
+            Text(verbatim: "English").tag("en")
+            Text(verbatim: "Русский").tag("ru")
+        } label: { Text(verbatim: "Язык · Language") }
+            .onChange(of: language) { _, new in
+                if new.isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") } else { UserDefaults.standard.set([new], forKey: "AppleLanguages") }
+            }
+        if language != Self.started {
+            LabeledContent("Сменится после перезапуска.") { Button("Перезапустить", action: Self.restart) }
+        }
+    }
+
+    private static func restart() {
+        let shell = Process()
+        shell.executableURL = URL(fileURLWithPath: "/bin/sh")
+        shell.arguments = ["-c", "while kill -0 $0 2>/dev/null; do sleep 0.1; done; open \"$1\"", "\(getpid())", Bundle.main.bundlePath]
+        guard (try? shell.run()) != nil else { return }
+        NSApp.terminate(nil)
+    }
+}
+
 struct SettingsView: View {
     enum Place: String, CaseIterable, Identifiable {
         case general, music, indicators, calendar, lock, strip, walls, windows, hard, glow
@@ -63,16 +96,16 @@ struct SettingsView: View {
         static let system: [Place] = [.general, .music, .indicators, .calendar, .lock], effects: [Place] = [.strip, .walls, .windows, .hard, .glow]
         var title: String {
             switch self {
-            case .general: "Основные"
-            case .music: "Музыка"
-            case .indicators: "Индикаторы"
-            case .calendar: "Календарь и погода"
-            case .lock: "Экран блокировки"
-            case .strip: "Полоса и рамка"
-            case .walls: "Обои"
-            case .windows: "Окна и игрушки"
-            case .hard: "Жёсткие треки"
-            case .glow: "Подсветка краёв"
+            case .general: String(localized: "Основные")
+            case .music: String(localized: "Музыка")
+            case .indicators: String(localized: "Индикаторы")
+            case .calendar: String(localized: "Календарь и погода")
+            case .lock: String(localized: "Экран блокировки")
+            case .strip: String(localized: "Полоса и рамка")
+            case .walls: String(localized: "Обои")
+            case .windows: String(localized: "Окна и игрушки")
+            case .hard: String(localized: "Жёсткие треки")
+            case .glow: String(localized: "Подсветка краёв")
             }
         }
         var icon: String {
@@ -226,14 +259,14 @@ struct SettingsView: View {
     // MARK: Rows
 
     /// A switch with what it does right under its name.
-    private func row(_ title: String, _ note: String? = nil, _ on: Binding<Bool>) -> some View {
+    private func row(_ title: LocalizedStringKey, _ note: LocalizedStringKey? = nil, _ on: Binding<Bool>) -> some View {
         Toggle(isOn: on) {
             Text(title)
             if let note { Text(note) }
         }
     }
 
-    private func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, step: Double, note: String? = nil, _ text: (Double) -> String) -> some View {
+    private func slider(_ title: LocalizedStringKey, _ value: Binding<Double>, _ range: ClosedRange<Double>, step: Double, note: LocalizedStringKey? = nil, _ text: (Double) -> String) -> some View {
         LabeledContent {
             // A step of the slider's own would draw a row of dots.
             Slider(value: Binding { value.wrappedValue } set: { value.wrappedValue = ($0 / step).rounded() * step }, in: range) { Text(title) }.labelsHidden().frame(width: 170)
@@ -243,8 +276,8 @@ struct SettingsView: View {
             if let note { Text(note) }
         }
     }
-    private func percent(_ x: Double) -> String { "\(Int((x * 100).rounded())) %" }
-    private func seconds(_ x: Double) -> String { "\(x.formatted(.number.precision(.fractionLength(0...2)))) с" }
+    private func percent(_ x: Double) -> String { x.formatted(.percent.precision(.fractionLength(0))) }
+    private func seconds(_ x: Double) -> String { String(localized: "\(x.formatted(.number.precision(.fractionLength(0...2)))) с") }
 
     /// A tick for each of `some`; `names` holds the ticked ones out of `all`.
     private func ticks(_ some: [(String, String)], of all: [String], _ names: Binding<String>) -> some View {
@@ -256,10 +289,10 @@ struct SettingsView: View {
         }
     }
     /// The same behind one line, for the long lists.
-    private func folded(_ title: String, _ some: [(String, String)], of all: [String]? = nil, _ names: Binding<String>) -> some View {
+    private func folded(_ title: LocalizedStringKey, _ some: [(String, String)], of all: [String]? = nil, _ names: Binding<String>) -> some View {
         let on = Set(names.wrappedValue.split(separator: ",").map(String.init))
         return DisclosureGroup { ticks(some, of: all ?? some.map(\.0), names) } label: {
-            LabeledContent(title, value: "\(some.filter { on.contains($0.0) }.count) из \(some.count)")
+            LabeledContent(title, value: String(localized: "\(some.filter { on.contains($0.0) }.count) из \(some.count)"))
         }
     }
 
@@ -276,6 +309,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var general: some View {
         Section {
+            LanguagePicker()
             LoginToggle()
             row("Показывать поверх полноэкранных приложений", nil, $fullscreen)
             Picker("Экран", selection: $screen) {
@@ -306,7 +340,7 @@ struct SettingsView: View {
                     .confirmationDialog("Вернуть стандартные настройки?", isPresented: $asksReset) {
                         Button("Вернуть", role: .destructive, action: reset)
                         Button("Отменить", role: .cancel) {}
-                    } message: { Text("Все настройки Notchcore станут стандартными, отменить это нельзя. Память треков и запуск при входе останутся.") }
+                    } message: { Text("Все настройки Notchcore станут стандартными, отменить это нельзя. Память треков, язык и запуск при входе останутся.") }
             }
             LabeledContent("Закрыть Notchcore") { Button("Выйти") { NSApp.terminate(nil) } }
         }
@@ -332,7 +366,7 @@ struct SettingsView: View {
         }
         if music {
             Section("Синхронность") {
-                slider("Картинка позже звука", $soundShift, -200...300, step: 10, note: "Задержка наушников уже учтена. Спешит картинка: двигай вправо, отстаёт: влево.") { "\(Int($0)) мс" }
+                slider("Картинка позже звука", $soundShift, -200...300, step: 10, note: "Задержка наушников уже учтена. Спешит картинка: двигай вправо, отстаёт: влево.") { String(localized: "\(Int($0)) мс") }
             }
         }
     }
@@ -370,7 +404,7 @@ struct SettingsView: View {
                     Text("Зелёный").tag("green")
                     Text("Тёплый белый").tag("white")
                 }
-                if wallpaperLook != "tree" { row("Новый трек: экран гаснет в точку", nil, $wallTurn) }
+                row("Новый трек: экран гаснет в точку", nil, $wallTurn)
             }
         }
         if wallpaper {
@@ -477,7 +511,7 @@ struct SettingsView: View {
                         Text("Часто").tag(1.0)
                     }
                     ForEach(Breach.parts, id: \.title) { part in
-                        folded(part.title, part.names.map { ($0.name, $0.title) }, of: Breach.parts.flatMap(\.names).map(\.name), $acidParts)
+                        folded(LocalizedStringKey(part.title), part.names.map { ($0.name, $0.title) }, of: Breach.parts.flatMap(\.names).map(\.name), $acidParts)
                     }
                 }
             }
@@ -591,7 +625,7 @@ struct SettingsView: View {
             TextField("Город", text: $cityDraft, prompt: Text("Выключено"))
                 .onSubmit { city = cityDraft.trimmingCharacters(in: .whitespaces) }
             if !city.isEmpty {
-                LabeledContent("Сейчас", value: island.weather.map { "\($0.place): \($0.temperature)°" } ?? "Не удалось загрузить")
+                LabeledContent("Сейчас", value: island.weather.map { "\($0.place): \($0.temperature)°" } ?? String(localized: "Не удалось загрузить"))
             }
         } header: { Text("Погода") } footer: {
             Text("Введи город и нажми Return. Его название отправится сервису Open-Meteo. Пустое поле выключает погоду, геолокация не используется.")

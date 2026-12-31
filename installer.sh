@@ -13,9 +13,11 @@ pkgbuild --analyze --root "$WORK/root" "$WORK/parts.plist" > /dev/null
 plutil -replace 0.BundleIsRelocatable -bool NO "$WORK/parts.plist"
 pkgbuild --root "$WORK/root" --component-plist "$WORK/parts.plist" --install-location /Applications \
   --identifier local.notchcore.pkg --version "$VERSION" "$WORK/app.pkg" > /dev/null
-page() { printf '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"></head><body style="font: 13px -apple-system">%s</body></html>' "$2" > "$WORK/pages/$1.html"; }
-page welcome '<p><b>Notchcore</b> превращает чёлку MacBook в плеер, индикаторы и музыкальный визуализатор.</p><p>Программа установится в «Программы». При первом запуске она предложит вводные настройки: до них ничего не включается и не уходит в сеть.</p><p>Осторожно: некоторые эффекты мерцают. Их можно выключить в тех же вводных настройках.</p>'
-page conclusion '<p>Открой <b>Notchcore</b> из «Программ».</p><p>Если это обновление и Notchcore сейчас открыт, выйди из него в настройках и открой снова.</p>'
+page() { mkdir -p "$WORK/pages/$1.lproj"; printf '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"></head><body style="font: 13px -apple-system">%s</body></html>' "$3" > "$WORK/pages/$1.lproj/$2.html"; }
+page en welcome '<p><b>Notchcore</b> turns the notch of a MacBook into a player, indicators and a music visualizer.</p><p>The app goes to Applications. At the first launch it offers a few first settings: until then nothing is switched on or sent to the network.</p><p>Careful: some effects flicker. You can turn them off in those first settings.</p>'
+page en conclusion '<p>Open <b>Notchcore</b> from Applications.</p><p>If this is an update and Notchcore is open, quit it in its settings and open it again.</p>'
+page ru welcome '<p><b>Notchcore</b> превращает чёлку MacBook в плеер, индикаторы и музыкальный визуализатор.</p><p>Программа установится в «Программы». При первом запуске она предложит вводные настройки: до них ничего не включается и не уходит в сеть.</p><p>Осторожно: некоторые эффекты мерцают. Их можно выключить в тех же вводных настройках.</p>'
+page ru conclusion '<p>Открой <b>Notchcore</b> из «Программ».</p><p>Если это обновление и Notchcore сейчас открыт, выйди из него в настройках и открой снова.</p>'
 cp LICENSE "$WORK/pages/LICENSE.txt"
 cat > "$WORK/distribution.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>

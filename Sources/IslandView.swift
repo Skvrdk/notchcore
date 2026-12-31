@@ -16,11 +16,11 @@ struct Breach: Equatable {
     var toys: [Toy], frame: FrameLook?
 
     /// What can come through, by the names the setting keeps.
-    static let walls = [("wave", "Волна на сетке"), ("figure", "Фигуры из стерео"), ("tree", "Ёлочка")]
+    static let walls = [("wave", String(localized: "Волна на сетке")), ("figure", String(localized: "Фигуры из стерео"))]
     static let parts: [(title: String, names: [(name: String, title: String)])] = [
         ("Игрушки", Toy.allCases.map { ($0.rawValue, $0.title) }), ("Рамка", FrameLook.allCases.map { ("frame." + $0.rawValue, $0.title) }), ("Обои", walls.map { ("wall." + $0.0, $0.1) }),
     ]
-    /// The other toys and the tree are for those who ask.
+    /// The other toys are for those who ask.
     static let usual = parts.flatMap(\.names).map(\.name).filter { $0 == "bolts" || $0.hasPrefix("frame.") || $0 == "wall.wave" || $0 == "wall.figure" }.joined(separator: ",")
 
     /// The wallpaper out of the chosen `parts` that shows through under the one that is on: another with each track.
@@ -671,7 +671,7 @@ struct IslandView: View {
                             Image(systemName: weather.rainChance >= 40 ? "umbrella.fill" : weather.symbol)
                             Text("\(weather.temperature)°")
                         }
-                        .help("\(weather.place), вероятность осадков \(weather.rainChance)%")
+                        .help("\(weather.place), вероятность осадков \(weather.rainChance.formatted(.percent))")
                     }
                     if let battery = island.battery { batteryLabel(battery) }
                 }
@@ -693,7 +693,7 @@ struct IslandView: View {
         .frame(width: island.player.width, height: island.player.height, alignment: .top)
     }
 
-    private func pageButton(_ page: Page, _ symbol: String, _ label: String) -> some View {
+    private func pageButton(_ page: Page, _ symbol: String, _ label: LocalizedStringKey) -> some View {
         Button { island.page = page } label: {
             Image(systemName: symbol).frame(width: 24, height: 22)
                 .background(.white.opacity(island.page == page ? 0.2 : 0), in: .capsule).contentShape(.rect)
@@ -796,7 +796,7 @@ struct IslandView: View {
         .accessibilityAdjustableAction { island.seek(to: position + ($0 == .increment ? 10 : -10)) }
     }
 
-    private func skip(_ symbol: String, _ label: String, _ seconds: Double) -> some View {
+    private func skip(_ symbol: String, _ label: LocalizedStringKey, _ seconds: Double) -> some View {
         Button { if let track = island.track { island.seek(to: track.position(at: .now) + seconds) } } label: {
             Image(systemName: symbol).font(.system(size: 14)).frame(width: 32, height: 28).contentShape(.rect)
         }
@@ -804,7 +804,7 @@ struct IslandView: View {
         .accessibilityLabel(label)
     }
 
-    private func button(_ symbol: String, _ label: String, _ command: NowPlaying.Command) -> some View {
+    private func button(_ symbol: String, _ label: LocalizedStringKey, _ command: NowPlaying.Command) -> some View {
         Button { island.send(command) } label: {
             Image(systemName: symbol).contentTransition(.symbolEffect(.replace)).frame(width: 32, height: 28).contentShape(.rect)
         }
@@ -863,7 +863,7 @@ struct CalendarPage: View {
             if let link = event.link {
                 Button("Войти") { NSWorkspace.shared.open(link) }.buttonStyle(.plain).font(.system(size: 11, weight: .semibold)).foregroundStyle(.green)
             }
-            Text(event.allDay ? "весь день" : event.start.formatted(date: .omitted, time: .shortened))
+            Text(event.allDay ? String(localized: "весь день") : event.start.formatted(date: .omitted, time: .shortened))
                 .font(.system(size: 11)).monospacedDigit().foregroundStyle(.white.opacity(0.6))
         }
         .lineLimit(1)

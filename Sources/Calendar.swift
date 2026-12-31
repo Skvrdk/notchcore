@@ -16,7 +16,7 @@ struct CalendarEvent: Identifiable, Equatable {
 
     func countdown(at now: Date) -> String {
         let minutes = Int((start.timeIntervalSince(now) / 60).rounded(.up))
-        return minutes > 0 ? "\(minutes) мин" : "сейчас"
+        return minutes > 0 ? String(localized: "\(minutes) мин") : String(localized: "сейчас")
     }
 
     static func meetingLink(in text: String) -> URL? {
@@ -55,7 +55,7 @@ final class CalendarFeed {
         let today = Calendar.current.startOfDay(for: .now)
         let week = store.predicateForEvents(withStart: today, end: Calendar.current.date(byAdding: .day, value: 7, to: today)!, calendars: nil)
         island.events = store.events(matching: week).map { event in
-            CalendarEvent(id: "\(event.eventIdentifier ?? "")\(event.startDate.timeIntervalSince1970)", title: event.title ?? "Без названия",
+            CalendarEvent(id: "\(event.eventIdentifier ?? "")\(event.startDate.timeIntervalSince1970)", title: event.title ?? String(localized: "Без названия"),
                           start: event.startDate, end: event.endDate, allDay: event.isAllDay, color: Color(cgColor: event.calendar.cgColor),
                           link: CalendarEvent.meetingLink(in: [event.url?.absoluteString, event.location, event.notes].compactMap { $0 }.joined(separator: "\n")))
         }

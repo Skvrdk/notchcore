@@ -37,7 +37,7 @@ enum Shapes {
         return even(cube.map { corners[$0] }).map { SIMD3($0.x, $0.y + size.y * 0.04, 0.08) } // a little higher than the middle: the words are below
     }
 
-    static let all = [("crystal", "Кристалл"), ("strings", "Струны"), ("skull", "Череп"), ("bolt", "Молния"), ("eye", "Глаз"), ("spider", "Паук"), ("heart", "Разбитое сердце"), ("prism", "Преломление"), ("cross", "Перевёрнутый крест"), ("burst", "Разлёт"), ("inside", "Выворот")]
+    static let all: [(String, String)] = [("crystal", String(localized: "Кристалл")), ("strings", String(localized: "Струны")), ("skull", String(localized: "Череп")), ("bolt", String(localized: "Молния")), ("eye", String(localized: "Глаз")), ("spider", String(localized: "Паук")), ("heart", String(localized: "Разбитое сердце")), ("prism", String(localized: "Преломление")), ("cross", String(localized: "Перевёрнутый крест")), ("burst", String(localized: "Разлёт")), ("inside", String(localized: "Выворот"))]
     /// The 24 edges of a 16-cell in one stroke.
     private static let gem = [0, 7, 5, 6, 4, 7, 3, 6, 2, 5, 3, 4, 2, 7, 1, 6, 0, 5, 1, 4, 0, 3, 1, 2, 0]
     /// `since` is the time since the drop. The ends of the line are at the edges of the screen.
@@ -259,7 +259,7 @@ enum Shapes {
 
     // MARK: figures for a calm track. Closed, one stroke each; `time` is how far they have turned.
 
-    static let calms = [("cube", "Гиперкуб"), ("simplex", "Пятиячейник"), ("breath", "Дыхание"), ("fractal", "Фрактал")]
+    static let calms: [(String, String)] = [("cube", String(localized: "Гиперкуб")), ("simplex", String(localized: "Пятиячейник")), ("breath", String(localized: "Дыхание")), ("fractal", String(localized: "Фрактал"))]
     static func calm(_ name: String, _ size: SIMD2<Float>, turn time: Float, loud: Float, hop: Float) -> [SIMD3<Float>] {
         let way: [SIMD3<Float>], big: Float
         switch name {

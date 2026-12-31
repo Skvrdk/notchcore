@@ -19,9 +19,9 @@ struct Welcome: View {
     @AppStorage("lyrics") private var lyrics = true
 
     static let size = CGSize(width: 480, height: 570)
-    private static let titles = [("Что оживает под музыку", "Всё это можно поменять потом в настройках."),
-                                 ("Как ведёт себя чёлка", "Наведи на неё, и откроется плеер."),
-                                 ("Что стоит знать", "Последний шаг перед началом.")]
+    private static let titles = [(String(localized: "Что оживает под музыку"), String(localized: "Всё это можно поменять потом в настройках.")),
+                                 (String(localized: "Как ведёт себя чёлка"), String(localized: "Наведи на неё, и откроется плеер.")),
+                                 (String(localized: "Что стоит знать"), String(localized: "Последний шаг перед началом."))]
 
     /// Nobody has chosen anything yet: no setting of the app is stored. A first launch that was broken off starts over.
     static func isDue(_ stored: [String: Any]?) -> Bool {
@@ -34,7 +34,7 @@ struct Welcome: View {
             VStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
                 Text(Self.titles[step].0).font(.title2.bold())
-                Text(step == 1 && !openOnHover ? "Нажми на неё, и откроется плеер." : Self.titles[step].1).foregroundStyle(.secondary)
+                Text(step == 1 && !openOnHover ? String(localized: "Нажми на неё, и откроется плеер.") : Self.titles[step].1).foregroundStyle(.secondary)
             }
             .padding(.top, 20)
             Form {
@@ -59,7 +59,7 @@ struct Welcome: View {
         .frame(width: Self.size.width, height: Self.size.height)
     }
 
-    private func row(_ title: String, _ note: String, _ on: Binding<Bool>) -> some View {
+    private func row(_ title: LocalizedStringKey, _ note: LocalizedStringKey, _ on: Binding<Bool>) -> some View {
         Toggle(isOn: on) {
             Text(title)
             Text(note)

@@ -16,7 +16,7 @@ struct Tube: NSViewRepresentable {
     let island: Island
     let track: Track?
     let lyrics: [LyricLine]
-    /// "wave" on a grid, the same line as a "tree", or "figure" of the `Beam`.
+    /// "wave" on a grid or "figure" of the `Beam`.
     var kind: String
     /// "green", "white", "music" or "cover"; the last two take the shade from the sound.
     let color: String
@@ -61,8 +61,6 @@ struct Tube: NSViewRepresentable {
         /// Where the line runs without sound, in dots from the left and in parts of the lane from its middle, and how much of the sound each place takes.
         private var way: [SIMD3<Float>] = []
         private var push: Float = 0, hop: Float = 0
-        /// How much of the tree is there: with a new track the beam takes it back and draws it again from below.
-        private var drawn: Float = 0, planted = -1
         /// On a calm track the line becomes a slow solid, another one with each such track: how much of it is there, for how long the track has been calm, how far it has turned.
         private var ease: Float = 0, soft: Float = 0, turned: Float = 0, sung = -1, slow = (name: "", song: -1)
         /// The figure of the last drop and how long ago it began.
@@ -79,7 +77,7 @@ struct Tube: NSViewRepresentable {
         private let spark = CALayer()
         private var rests: Bool { ease == 0 && since > Self.sketch && string.still && folding == nil }
         private let formula = Formula()
-        private var plain = false, quick: Float = 1, mate = 90, crest: Float = 0
+        private var plain = false, quick: Float = 1, mate = 90
         /// The formulas of the sound behind the line, while the track is not too hard.
         private func explain(_ pass: Float) {
             let meters = look.island.meters, (hard, tempo) = meters.lock.withLock { (meters.hardness, meters.pulse > 0 ? meters.pulse : meters.tempo) }, to = Float(number("wallFormulaTo"))
@@ -88,7 +86,7 @@ struct Tube: NSViewRepresentable {
             let menus = window?.screen.map { $0.frame.maxY - $0.visibleFrame.maxY } ?? 0, single = look.color == "green" || look.color == "white", lead = look.island.dye.lead
             quick += (Formula.pace(tempo) - quick) * (1 - exp(-pass / 1.5))
             if colors.count > 240 { mate = Formula.mate(colors, of: colors[Int(lead * 255)], last: mate) }
-            formula.step(pass * quick, on: on, meters, wide: bounds.width, middle: bounds.height * 0.55, top: bounds.height - menus, hop: hop, cell: (bounds.width / 14).rounded(), crest: crest * Float(Self.lane * bounds.height / 2), drawn: setting("wallPlot"),
+            formula.step(pass * quick, on: on, meters, wide: bounds.width, middle: bounds.height * 0.55, top: bounds.height - menus, hop: hop, cell: (bounds.width / 14).rounded(), drawn: setting("wallPlot"),
                          color: single ? Self.plain(look) : colors[Int(lead * 255)], other: single ? Self.plain(look) * 0.6 : Formula.beside(colors[mate], colors[Int(lead * 255)]))
         }
         private lazy var beam = Beam(MetersView.gpu)
@@ -238,9 +236,7 @@ struct Tube: NSViewRepresentable {
         }
 
         private func plan() {
-            guard look.kind == "tree" else { way = (0..<Int(bounds.width / Self.dot)).map { SIMD3(Float($0), 0, 1) }; return }
-            let dot = Float(Self.dot), size = SIMD2(Float(bounds.width), Float(bounds.height)), reach = Float(screen.frame.height) / 2 - 4 * dot, ground = size.y * -0.27
-            way = Tree.line(size, step: dot, hop: hop).map { SIMD3((($0.x + size.x / 2) / dot).rounded(), ($0.y + ground) / reach, $0.z) }
+            way = (0..<Int(bounds.width / Self.dot)).map { SIMD3(Float($0), 0, 1) }
         }
 
         /// Draws the grid with every point moved by `bend`; between the crossings only when it is bent.
@@ -305,7 +301,7 @@ struct Tube: NSViewRepresentable {
                 }
             }
             if fresh > 0 { fresh -= 1; if fresh == 0 { show(true) } }
-            if window?.occlusionState.contains(.visible) != true || !look.live && force < 0.002 && colors == aim && look.track?.isPlaying != true && lens?.jump.on != true && seal?.on != true && (look.kind != "tree" || drawn == 1 && planted == look.island.tracks) && rests {
+            if window?.occlusionState.contains(.visible) != true || !look.live && force < 0.002 && colors == aim && look.track?.isPlaying != true && lens?.jump.on != true && seal?.on != true && rests {
                 seal?.end()
                 lens?.end()
                 dim = false
@@ -670,7 +666,7 @@ struct Tube: NSViewRepresentable {
         /// The next track: like an old tube the picture folds into a line and a dot, and opens again in the new colors.
         private func turn(_ pass: Float) {
             let now = look.island.tracks, clock = CACurrentMediaTime()
-            func start() { if folded >= 0, look.live, folding == nil, look.kind != "tree", lens?.jump.on != true, setting("wallTurn") { (folding, waited) = (0, 0) } }
+            func start() { if folded >= 0, look.live, folding == nil, lens?.jump.on != true, setting("wallTurn") { (folding, waited) = (0, 0) } }
             if let at = early, clock - at > 5 { early = nil }
             if folded != now {
                 if early == nil { start() }
@@ -731,7 +727,6 @@ struct Tube: NSViewRepresentable {
         private func draw(_ pass: Float) {
             push *= exp(-pass / 0.13)
             hop += (push - hop) * min(pass * 32, 1)
-            if look.kind == "tree", hop > 0.001 { plan() }
             let way = roll(bend(pass)), count = way.count, meters = look.island.meters
             guard count > 0, buffers.count == 4, let buffer = buffers[frames % 4], let pipeline = MetersView.pipeline, let drawable = screen.nextDrawable(), let commands = MetersView.queue?.makeCommandBuffer() else { return }
             let length = 4000, parts = 40, jolt = look.island.jolt
@@ -744,7 +739,6 @@ struct Tube: NSViewRepresentable {
                 guard let start = meters.trace(length, wide: count, { trace.line[$0] = SIMD2(bound($1 * gain), bound($2 * gain)) }), look.color == "music" || look.color == "cover" else { return }
                 tones = (0...parts).map { meters.tone(at: start + $0 * length / parts) }
             }
-            crest = trace.line.reduce(0) { max($0, abs($1.x), abs($1.y)) }
             let shades = shades(tones, pass)
             if !shades.isEmpty {
                 for i in 0..<count {
@@ -769,18 +763,13 @@ struct Tube: NSViewRepresentable {
                     }
                 }
             }
-            var there = count
-            if look.kind == "tree" {
-                if planted != look.island.tracks { drawn = max(drawn - pass / 0.35, 0); if drawn == 0 { planted = look.island.tracks } } else { drawn = min(drawn + pass / 1.8, 1) }
-                there = Int(Float(count) * drawn * drawn * (3 - 2 * drawn))
-            }
             // The doubles are darker behind the words.
             let plates = lines.filter { $0.contents != nil }.map { ($0.frame.minX / Self.dot, $0.frame.maxX / Self.dot, (screen.frame.maxY - $0.frame.maxY) / Self.dot, (screen.frame.maxY - $0.frame.minY) / Self.dot) }.map { SIMD4(Float($0.0), Float($0.1), Float($0.2), Float($0.3)) }
             func behind(_ x: Float, _ top: Float, _ bottom: Float) -> Float {
                 plates.reduce(1) { min($0, 0.2 + 0.8 * min(max($1.x - x, x - $1.y, $1.z - bottom, top - $1.w, 0) / 16, 1)) }
             }
             func add(_ trace: Trace, _ thick: Float, _ colors: [UInt32], shy: Bool = false) {
-                let there = min(there, trace.way.count) // an older line may have fewer points
+                let there = trace.way.count
                 for (i, x) in trace.line.prefix(there).enumerated() {
                     let at = trace.way[i], top = (rows / 2 - (at.y + x.y * at.z) * reach - thick / 2).rounded(), bottom = (rows / 2 - (at.y + x.x * at.z) * reach + thick / 2).rounded()
                     let step = i + 1 < there ? trace.way[i + 1].x - at.x : 1, wide = abs(step) > 1 && abs(step) < 5 ? abs(step) : 1 // no holes where the points are far apart
