@@ -64,6 +64,7 @@ struct Tube: NSViewRepresentable {
         /// On a calm track the line becomes a slow solid, another one with each such track: how much of it is there, for how long the track has been calm, how far it has turned.
         private var ease: Float = 0, soft: Float = 0, turned: Float = 0, sung = -1, slow = (name: "", song: -1)
         /// The figure of the last drop and how long ago it began.
+        private var strokes: [String] = [], calms: [String] = []
         private var stroke = (name: "", time: Float(0)), since: Float = 9, seen = -1
         /// Seconds without a figure, and whether a strong kick came in this frame.
         private var idle: Float = 0, struck = false
@@ -604,9 +605,9 @@ struct Tube: NSViewRepresentable {
             let size = SIMD2(Float(bounds.width), Float(bounds.height)), dot = Float(Self.dot), reach = Float(screen.frame.height) / 2 - 4 * dot, from = Float(number("wallCalmFrom")), away = lens?.jump.on == true || seal?.on == true
             if sung != look.island.tracks { (sung, soft, idle) = (look.island.tracks, 0, 0) }
             if !look.live || hard > from + 0.06 { soft = 0 } else if hard < from { soft += pass }
-            let ticks = UserDefaults.standard.string(forKey: "wallCalms") ?? "", next = setting("wallCalm") ? Sketch.chosen(ticks, of: Shapes.calms, after: slow.name) : nil
+            let ticks = UserDefaults.standard.string(forKey: "wallCalms") ?? "", next = setting("wallCalm") ? Sketch.chosen(ticks, of: Shapes.calms, after: calms) : nil
             let calm = soft > 6 && next != nil && !away
-            if calm, ease == 0, let next, slow.song != look.island.tracks || !ticks.contains(slow.name) { slow = (next, look.island.tracks) }
+            if calm, ease == 0, let next, slow.song != look.island.tracks || !ticks.contains(slow.name) { slow = (next, look.island.tracks); calms = calms.suffix(20) + [next] }
             ease = calm ? min(ease + pass / 3, 1) : max(ease - pass / 0.7, 0)
             turned += pass * (0.24 + 0.45 * loud) * force
 
@@ -616,8 +617,9 @@ struct Tube: NSViewRepresentable {
             let between = struck && !away && ease == 0 && Sketch.due(idle, every: Float(number("wallSketchEvery")), count.due, beat: count.period)
             struck = false
             if drops != seen || between {
-                if between || seen >= 0 && drops > seen && settled, look.live, !away, folding == nil, setting("wallSketch"), let name = Sketch.chosen(UserDefaults.standard.string(forKey: "wallSketches") ?? "", after: stroke.name) {
+                if between || seen >= 0 && drops > seen && settled, look.live, !away, folding == nil, setting("wallSketch"), let name = Sketch.chosen(UserDefaults.standard.string(forKey: "wallSketches") ?? "", after: strokes) {
                     (stroke, since, idle) = ((name, 0), 0, 0)
+                    strokes = strokes.suffix(20) + [name]
                 }
                 seen = drops
             }

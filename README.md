@@ -45,6 +45,8 @@ Notchcore turns the notch of a MacBook into a player, a set of indicators and a 
 - **Hardness effects**: Notchcore measures how dense and distorted the sound is. The harder the track, the wilder the colours; at 100 % a pentagram appears and the space folds into hyperspeed.
 - **Edge light** around the screen and the notch: smooth light, fire, waves, a comet and more.
 
+The settings show a short preview of each effect. Those that flicker play only after a click.
+
 ![Cubes, a target lock, the frame and the wave around two windows](docs/images/toys.gif)
 
 ![Formulas and graphs beside the wave](docs/images/formulas.gif)

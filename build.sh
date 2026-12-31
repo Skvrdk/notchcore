@@ -8,7 +8,7 @@ rm -rf Notchcore.app
 mkdir -p "$APP/MacOS" "$APP/Frameworks" "$APP/Resources"
 cp AppIcon.icns "$APP/Resources/" # drawn by icon.swift
 python3 strings.py # every text has its translation
-cp -R Resources/*.lproj "$APP/Resources/"
+cp -R Resources/* "$APP/Resources/"
 # /usr/bin/perl runs as arm64e on Apple silicon and x86_64 on Intel.
 clang -fobjc-arc -dynamiclib -arch arm64e -arch x86_64 -mmacosx-version-min=15.0 -framework Foundation \
   nowplaying.m -o "$APP/Frameworks/nowplaying.dylib"

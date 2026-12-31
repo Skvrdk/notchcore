@@ -611,7 +611,13 @@ func selfTest() {
     var before = Sketch.roll(0.8, 0)
     precondition(before == (0.8, 1) && abs(Sketch.roll(1, Sketch.turn - 0.01).x) < 0.001 && abs(Sketch.roll(1, Sketch.rolled).high - 1) < 0.01 && Sketch.roll(1, Sketch.rolled).x == 1)
     for i in 1...1700 { let now = Sketch.roll(0.8, Float(i) / 1000); precondition(abs(now.x - before.x) < 0.02 && abs(now.high - before.high) < 0.02 && now.high < 1.3); before = now }
-    precondition(!Sketch.due(19, every: 20, nil, beat: 0.4) && Sketch.due(21, every: 20, nil, beat: 0.4) && !Sketch.due(21, every: 20, 3, beat: 0.4) && Sketch.due(21, every: 20, 6.3, beat: 0.4) && Sketch.due(31, every: 20, 3, beat: 0.4) && Sketch.chosen("", after: "eye") == nil && Sketch.chosen("eye,skull", after: "skull") == "eye" && Sketch.chosen("breath", of: Shapes.calms, after: "breath") == "breath")
+    precondition(!Sketch.due(19, every: 20, nil, beat: 0.4) && Sketch.due(21, every: 20, nil, beat: 0.4) && !Sketch.due(21, every: 20, 3, beat: 0.4) && Sketch.due(21, every: 20, 6.3, beat: 0.4) && Sketch.due(31, every: 20, 3, beat: 0.4) && Sketch.chosen("", after: ["eye"]) == nil && Sketch.chosen("eye,skull", after: ["skull"]) == "eye" && Sketch.chosen("breath", of: Shapes.calms, after: ["breath"]) == "breath")
+    // A figure comes again only after eight others, and all of them come.
+    let everyFigure = Shapes.all.map(\.0).joined(separator: ","), seenFigures = (0..<200).reduce(into: [String]()) { past, _ in past = past + [Sketch.chosen(everyFigure, after: past.suffix(21))!] }
+    precondition(Set(seenFigures).count == Shapes.all.count && (0..<190).allSatisfy { Set(seenFigures[$0..<$0 + Shapes.all.count - 2]).count == Shapes.all.count - 2 })
+    // Every effect that the settings name has its film.
+    let filmed = Toy.allCases.map { "toy." + $0.rawValue } + FrameLook.allCases.map { "frame." + $0.rawValue } + EdgeLook.allCases.map { "glow." + $0.rawValue } + Breach.walls.map { "wall." + $0.0 } + ["glow.smooth", "strip", "edges", "formulas", "seal", "warp", "break"]
+    precondition(filmed.allSatisfy { Preview.films($0).count == 1 } && Preview.films("frame.all").count == FrameLook.allCases.count)
     precondition(Tube.Screen.dimmed(0xFF80FF40, 0.5) == 0xFF407F20 && Tube.Screen.dimmed(0x12345678, 1) == 0x12345678)
     // The string is taken by a pointer that touches it, not by one beside it, slips off when it is pulled too far, rings and comes to rest.
     var string = Pluck()

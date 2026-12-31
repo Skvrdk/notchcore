@@ -5,10 +5,11 @@ enum Sketch {
     /// Points in every shape, the straight line included, so that one can flow into another.
     static let places = 2300
 
-    /// One of the ticked figures by chance, but not the last one again; nil when none is ticked.
-    static func chosen(_ names: String, of all: [(String, String)] = Shapes.all, after last: String) -> String? {
+    /// One of the three ticked figures that were not `shown` for the longest time, by chance; nil when none is ticked.
+    static func chosen(_ names: String, of all: [(String, String)] = Shapes.all, after shown: [String]) -> String? {
         let on = all.map(\.0).filter(names.split(separator: ",").map(String.init).contains)
-        return on.filter { $0 != last }.randomElement() ?? on.first
+        let late = shown.filter(on.contains).suffix(max(on.count - 3, 1))
+        return on.filter { !late.contains($0) }.randomElement() ?? on.first
     }
 
     /// Between the drops a figure comes with a strong kick that begins sixteen beats, once it is time again; ten seconds later with any.

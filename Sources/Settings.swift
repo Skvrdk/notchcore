@@ -216,6 +216,8 @@ struct SettingsView: View {
 
     @State private var ownColors = Self.savedColors
     @State private var remembered = 0
+    /// The effect under the pointer; nil until there was one on this page.
+    @State private var seen: String?
     @State private var calendarDenied = false
     @State private var cityDraft = UserDefaults.standard.string(forKey: "city") ?? ""
     @State private var asksReset = false
@@ -232,13 +234,54 @@ struct SettingsView: View {
             .listStyle(.sidebar)
             .frame(width: 200)
             Divider()
-            page.id(place) // each page starts at its top
+            page
         }
         .frame(width: Self.size.width)
         .frame(minHeight: 460, idealHeight: Self.size.height, maxHeight: .infinity)
     }
 
     var page: some View {
+        VStack(spacing: 0) {
+            if let shown { Preview(name: shown, title: title(of: shown)) }
+            form.id(place).scrollContentBackground(.hidden) // each page starts at its top; the preview has the same ground
+        }
+        .onChange(of: place) { seen = nil }
+        .onChange(of: frameLook) { seen = "frame." + frameLook }
+        .onChange(of: wallpaperLook) { seen = "wall." + wallpaperLook }
+        .onChange(of: glowShape) { seen = "glow." + glowShape }
+    }
+
+    /// The effect to preview: the one the pointer was on last, before that what the page is about.
+    private var shown: String? {
+        switch place ?? .general {
+        case .strip where music: seen ?? "strip"
+        case .walls where music: seen ?? "wall." + wallpaperLook
+        case .windows where music: seen ?? "toy." + (Toy.chosen(toy).first?.rawValue ?? "sand")
+        case .hard where music: seen ?? "warp"
+        case .glow: seen ?? "glow." + glowShape
+        default: nil
+        }
+    }
+
+    private func title(of effect: String) -> String {
+        let part = effect.split(separator: ".").map(String.init), name = part.last ?? ""
+        switch part.first {
+        case "toy": return Toy(rawValue: name)?.title ?? ""
+        case "frame": return FrameLook(rawValue: name)?.title ?? String(localized: "Все по очереди")
+        case "glow": return EdgeLook(rawValue: name)?.title ?? String(localized: "Ровный свет")
+        case "wall": return Breach.walls.first { $0.0 == name }?.1 ?? ""
+        case "figure": return Shapes.all.first { $0.0 == name }?.1 ?? ""
+        case "calm": return Shapes.calms.first { $0.0 == name }?.1 ?? ""
+        case "strip": return String(localized: "Полоса приборов")
+        case "edges": return String(localized: "Волна по краям окон")
+        case "formulas": return String(localized: "Формулы звука")
+        case "seal": return String(localized: "Пентаграмма")
+        case "warp": return String(localized: "Гиперскорость")
+        default: return String(localized: "Что ломается")
+        }
+    }
+
+    private var form: some View {
         Form {
             switch place ?? .general {
             case .general: general
@@ -259,11 +302,12 @@ struct SettingsView: View {
     // MARK: Rows
 
     /// A switch with what it does right under its name.
-    private func row(_ title: LocalizedStringKey, _ note: LocalizedStringKey? = nil, _ on: Binding<Bool>) -> some View {
+    private func row(_ title: LocalizedStringKey, _ note: LocalizedStringKey? = nil, _ on: Binding<Bool>, shows effect: String? = nil) -> some View {
         Toggle(isOn: on) {
             Text(title)
             if let note { Text(note) }
         }
+        .onHover { if $0, let effect { seen = effect } }
     }
 
     private func slider(_ title: LocalizedStringKey, _ value: Binding<Double>, _ range: ClosedRange<Double>, step: Double, note: LocalizedStringKey? = nil, _ text: (Double) -> String) -> some View {
@@ -279,19 +323,20 @@ struct SettingsView: View {
     private func percent(_ x: Double) -> String { x.formatted(.percent.precision(.fractionLength(0))) }
     private func seconds(_ x: Double) -> String { String(localized: "\(x.formatted(.number.precision(.fractionLength(0...2)))) с") }
 
-    /// A tick for each of `some`; `names` holds the ticked ones out of `all`.
-    private func ticks(_ some: [(String, String)], of all: [String], _ names: Binding<String>) -> some View {
+    /// A tick for each of `some`; `names` holds the ticked ones out of `all`; with `kind` before its name each has a preview.
+    private func ticks(_ some: [(String, String)], of all: [String], _ names: Binding<String>, _ kind: String) -> some View {
         let on = Set(names.wrappedValue.split(separator: ",").map(String.init))
         return ForEach(some, id: \.0) { one in
             Toggle(one.1, isOn: Binding { on.contains(one.0) } set: { add in
                 names.wrappedValue = all.filter { $0 == one.0 ? add : on.contains($0) }.joined(separator: ",")
             })
+            .onHover { if $0 { seen = one.0.contains(".") ? one.0 : kind + "." + one.0 } }
         }
     }
     /// The same behind one line, for the long lists.
-    private func folded(_ title: LocalizedStringKey, _ some: [(String, String)], of all: [String]? = nil, _ names: Binding<String>) -> some View {
+    private func folded(_ title: LocalizedStringKey, _ some: [(String, String)], of all: [String]? = nil, _ names: Binding<String>, _ kind: String) -> some View {
         let on = Set(names.wrappedValue.split(separator: ",").map(String.init))
-        return DisclosureGroup { ticks(some, of: all ?? some.map(\.0), names) } label: {
+        return DisclosureGroup { ticks(some, of: all ?? some.map(\.0), names, kind) } label: {
             LabeledContent(title, value: String(localized: "\(some.filter { on.contains($0.0) }.count) из \(some.count)"))
         }
     }
@@ -373,12 +418,12 @@ struct SettingsView: View {
 
     @ViewBuilder private var strip: some View {
         Section {
-            row("Полоса приборов", "Занимает свободное место в строке меню, пока играет музыка.", $meters)
+            row("Полоса приборов", "Занимает свободное место в строке меню, пока играет музыка.", $meters, shows: "strip")
             if !meters { row("Живая волна в островке", "Полоски у чёлки прыгают по настоящему звуку.", $liveWave) }
         } footer: { soundNote }
         if meters {
             Section {
-                row("Рамка вокруг экрана", "Лежит под строкой меню и Dock, клики проходят насквозь.", $meterFrame)
+                row("Рамка вокруг экрана", "Лежит под строкой меню и Dock, клики проходят насквозь.", $meterFrame, shows: "frame." + frameLook)
                 if meterFrame {
                     Picker("Вид", selection: $frameLook) {
                         ForEach(FrameLook.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
@@ -395,7 +440,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var walls: some View {
         Section {
-            row("Живые обои", "Лежат поверх обычных обоев, под значками.", $wallpaper)
+            row("Живые обои", "Лежат поверх обычных обоев, под значками.", $wallpaper, shows: "wall." + wallpaperLook)
             if wallpaper {
                 Picker("Вид", selection: $wallpaperLook) { ForEach(Breach.walls, id: \.0) { Text($0.1).tag($0.0) } }
                 Picker("Цвет", selection: $scopeColor) {
@@ -419,16 +464,16 @@ struct SettingsView: View {
                 row("Росчерки", "На дропе и на сильных ударах линия рисует фигуру.", $wallSketch)
                 if wallSketch {
                     slider("Между дропами раз в", $wallSketchEvery, 10...90, step: 5, seconds)
-                    folded("Фигуры росчерков", Shapes.all, $wallSketches)
+                    folded("Фигуры росчерков", Shapes.all, $wallSketches, "figure")
                 }
                 row("Фигура на спокойном треке", "Складывается через 6 секунд тихой музыки.", $wallCalm)
                 if wallCalm {
                     slider("Спокойный: жёсткость ниже", $wallCalmFrom, 0.05...0.6, step: 0.05, percent)
-                    folded("Спокойные фигуры", Shapes.calms, $wallCalms)
+                    folded("Спокойные фигуры", Shapes.calms, $wallCalms, "calm")
                 }
             }
             Section("Формулы") {
-                row("Формулы звука", "Слева сверху бас, справа снизу голоса и мелодия.", $wallFormula)
+                row("Формулы звука", "Слева сверху бас, справа снизу голоса и мелодия.", $wallFormula, shows: "formulas")
                 if wallFormula {
                     row("Графики к ним", nil, $wallPlot)
                     slider("Видны: жёсткость ниже", $wallFormulaTo, 0.1...1, step: 0.05, percent)
@@ -439,12 +484,12 @@ struct SettingsView: View {
 
     @ViewBuilder private var windows: some View {
         Section {
-            row("Волна по краям окон", "Обтекает три передних окна, цвета из обложки трека.", $windowWave)
+            row("Волна по краям окон", "Обтекает три передних окна, цвета из обложки трека.", $windowWave, shows: "edges")
         }
         Section {
             row("Игрушки на окнах", "Держатся за края окон. Клики проходят насквозь, хватать мышкой можно только капли.", $drop)
             if drop {
-                ticks(Toy.allCases.map { ($0.rawValue, $0.title) }, of: Toy.allCases.map(\.rawValue), $toy)
+                ticks(Toy.allCases.map { ($0.rawValue, $0.title) }, of: Toy.allCases.map(\.rawValue), $toy, "toy")
                 if Toy.chosen(toy).count > 1 { row("По одной, новая с каждым треком", nil, $toyTurns) }
             }
         } footer: {
@@ -470,13 +515,13 @@ struct SettingsView: View {
         if acid {
             Section("Что ломается") {
                 if acidForce > 0 {
-                    row("Срывы на ударах", "Сбивается развёртка у полосы, рамки и обоев.", $acidEffects)
-                    if acidEffects, wallpaper { row("Помехи на весь экран", nil, $acidNoise) }
-                    row("Цветные двойники линии", nil, $acidTwins)
+                    row("Срывы на ударах", "Сбивается развёртка у полосы, рамки и обоев.", $acidEffects, shows: "break")
+                    if acidEffects, wallpaper { row("Помехи на весь экран", nil, $acidNoise, shows: "break") }
+                    row("Цветные двойники линии", nil, $acidTwins, shows: "break")
                 }
                 if line {
-                    row("Сетка гнётся", nil, $acidGrid)
-                    row("Осциллограф разносит", nil, $acidBlow)
+                    row("Сетка гнётся", nil, $acidGrid, shows: "break")
+                    row("Осциллограф разносит", nil, $acidBlow, shows: "break")
                 }
             }
             Section("Молнии") {
@@ -486,8 +531,8 @@ struct SettingsView: View {
                     }
                 }
                 slider("Бьют от жёсткости", $acidBolts, 0...0.95, step: 0.05, percent)
-                row("Бьют и с боков экрана", nil, $acidSides)
-                row("Изредка заряжают курсор", "Заряд держится 10 секунд.", $acidCursor)
+                row("Бьют и с боков экрана", nil, $acidSides, shows: "toy.bolts")
+                row("Изредка заряжают курсор", "Заряд держится 10 секунд.", $acidCursor, shows: "toy.bolts")
                 if acidCursor {
                     row("Бьют в заряженный курсор", nil, $acidLure)
                     row("Нажатие притягивает молнии", nil, $acidPress)
@@ -495,7 +540,7 @@ struct SettingsView: View {
             }
             Section("Пентаграмма и гиперскорость") {
                 if wallpaper {
-                    row("Пентаграмма при 100 %", nil, $acidSeal)
+                    row("Пентаграмма при 100 %", nil, $acidSeal, shows: "seal")
                     if acidSeal { flight }
                 } else {
                     LabeledContent("Нужны живые обои.") { Button("Включить") { wallpaper = true } }
@@ -511,7 +556,7 @@ struct SettingsView: View {
                         Text("Часто").tag(1.0)
                     }
                     ForEach(Breach.parts, id: \.title) { part in
-                        folded(LocalizedStringKey(part.title), part.names.map { ($0.name, $0.title) }, of: Breach.parts.flatMap(\.names).map(\.name), $acidParts)
+                        folded(LocalizedStringKey(part.title), part.names.map { ($0.name, $0.title) }, of: Breach.parts.flatMap(\.names).map(\.name), $acidParts, "toy")
                     }
                 }
             }
@@ -519,7 +564,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var flight: some View {
-        row("Уносит в гиперскорость", nil, $acidWarp)
+        row("Уносит в гиперскорость", nil, $acidWarp, shows: "warp")
         if acidWarp {
             slider("Гиперскорость через", $acidAway, 1...6, step: 0.5, seconds)
             if meters {
@@ -543,7 +588,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var light: some View {
         Section {
-            row("Бегущая подсветка", "Свет по краям экрана огибает островок. В полном экране не видна.", $glow)
+            row("Бегущая подсветка", "Свет по краям экрана огибает островок. В полном экране не видна.", $glow, shows: "glow." + glowShape)
             if glow {
                 Picker("Вид", selection: $glowShape) {
                     Text("Ровный свет").tag("smooth")

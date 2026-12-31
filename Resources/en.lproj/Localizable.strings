@@ -296,4 +296,9 @@
 "сейчас" = "now";
 "Сменится после перезапуска." = "Changes after a restart.";
 "Перезапустить" = "Restart";
+"Показать эффект" = "Show the effect";
+"Этот эффект мерцает." = "This effect flickers.";
+"Наведи на строку ниже, и здесь появится её эффект." = "Point at a row below to see its effect here.";
+"Пентаграмма" = "Pentagram";
+"Гиперскорость" = "Hyperspeed";
 "Как в системе" = "Same as the system";

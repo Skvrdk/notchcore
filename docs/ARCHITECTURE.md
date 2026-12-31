@@ -38,7 +38,7 @@ The current track comes another way. macOS answers only its own programs about i
 | --- | --- |
 | App, windows, self-test | `main.swift` |
 | Texts in English and Russian | `Resources`, `strings.py` |
-| Island | `IslandView`, `Settings`, `Welcome` (first launch), `MenuBar` (free space in the menu bar), `FullScreen` |
+| Island | `IslandView`, `Settings`, `Preview`, `Welcome` (first launch), `MenuBar` (free space in the menu bar), `FullScreen` |
 | System | `System` (track, battery, sound output), `MediaKeys` (volume, brightness), `Calendar`, `Weather`, `Lyrics`, `LockScreen` |
 | Sound | `LiveWave`, `SoundMeters`, `Course`, `Recall` |
 | Strip and frame | `MetersView`, `ScreenFrame`, `NotchFlight` |
@@ -62,6 +62,8 @@ They are looked up by name while the app runs, so check them first after a macOS
 ## Settings
 
 Every setting is a UserDefaults key listed in `defaultSettings` in `Settings.swift`. Views use `@AppStorage`; other code calls `setting("key")` or `number("key")`. `AppDelegate.applySettings` runs after each change and opens or closes the windows. `SettingsView.Place` lists the pages of the settings window.
+
+`Preview` shows the effects above the settings. `Resources/Previews` has a silent 640×360 film for each, named like the setting (`toy.sand.mp4`, `frame.wave.mp4`); the self-test fails when one is missing. The figures of the line are drawn live. Films that flicker belong in `Preview.flickers`: they wait for a click.
 
 ## Self-test
 
