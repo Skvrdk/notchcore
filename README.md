@@ -14,6 +14,8 @@ Notchcore turns the notch of a MacBook into a player, a set of indicators and a 
 <details>
 <summary>Show it in motion (flickers)</summary>
 
+![Lightning strikes the windows](docs/images/bolts.gif)
+
 ![The pentagram appears at 100 %](docs/images/pentagram.gif)
 
 ![Flight through hyperspeed](docs/images/hyperspeed.gif)
@@ -32,6 +34,8 @@ Notchcore turns the notch of a MacBook into a player, a set of indicators and a 
 
 ![The open player with meters on both sides](docs/images/player.gif)
 
+![Volume, brightness and charging shown in the notch](docs/images/hud.gif)
+
 **For music** (each part has its own switch; most are on from the start)
 
 - **Strip of meters** in the free part of the menu bar: spectrogram, waveform, loudness, stereo, VU, oscilloscope, spectrum. It never covers menus or status icons.
@@ -41,11 +45,50 @@ Notchcore turns the notch of a MacBook into a player, a set of indicators and a 
 - **Hardness effects**: Notchcore measures how dense and distorted the sound is. The harder the track, the wilder the colours; at 100 % a pentagram appears and the space folds into hyperspeed.
 - **Edge light** around the screen and the notch: smooth light, fire, waves, a comet and more.
 
+![Cubes, a target lock, the frame and the wave around two windows](docs/images/toys.gif)
+
 ![Formulas and graphs beside the wave](docs/images/formulas.gif)
 
-![Cubes, a sight, a wave around windows and a seismograph](docs/images/toys.gif)
+![The next track: the screen collapses into a point and the colours of the new cover come in](docs/images/next.gif)
 
-The pictures come from the app's own drawing code, fed with a test track and a test cover.
+![The wave around the edges of windows](docs/images/wave.gif)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/frames.gif" alt="Frame: five of its six looks, here in a corner of the screen"><br>Frame: five of its six looks, here in a corner of the screen</td>
+<td width="50%"><img src="docs/images/glow.gif" alt="Edge light: waves, fire, a comet, sparks, an equalizer"><br>Edge light: waves, fire, a comet, sparks, an equalizer</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/figures.gif" alt="Wallpaper: a figure drawn by the stereo sound"><br>Wallpaper: a figure drawn by the stereo sound</td>
+<td width="50%"><img src="docs/images/tree.gif" alt="Wallpaper: a tree in one stroke"><br>Wallpaper: a tree in one stroke</td>
+</tr>
+</table>
+
+**Every toy**
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/sand.gif" alt="Sand"><br>Sand</td>
+<td width="50%"><img src="docs/images/strings.gif" alt="Strings, which the cursor can pluck"><br>Strings, which the cursor can pluck</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/cubes.gif" alt="Cubes hold on while the window moves"><br>Cubes hold on while the window moves</td>
+<td width="50%"><img src="docs/images/bars.gif" alt="Equalizer"><br>Equalizer</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/drops.gif" alt="Drops with faces"><br>Drops with faces</td>
+<td width="50%"><img src="docs/images/figure.gif" alt="Walking figure"><br>Walking figure</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/spikes.gif" alt="Spikes"><br>Spikes</td>
+<td width="50%"><img src="docs/images/sight.gif" alt="Target lock"><br>Target lock</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/seismograph.gif" alt="Seismograph under the windows"><br>Seismograph under the windows</td>
+</tr>
+</table>
+
+The pictures come from the app's own drawing code, fed with a test track and test covers. The windows in them are made up.
 
 ## Requirements
 
