@@ -1,0 +1,23 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', LICENSE] # a Mac's minutes cost ten times as much
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - run: ./installer.sh # build.sh inside it ends with the self-test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: Notchcore-*.pkg
+          if-no-files-found: error
+          retention-days: 14
