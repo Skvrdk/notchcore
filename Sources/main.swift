@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: defaultSettings)
-        if UserDefaults.standard.string(forKey: "wallpaperLook") == "tree" { UserDefaults.standard.removeObject(forKey: "wallpaperLook") } // was in 1.0
+        if UserDefaults.standard.string(forKey: "wallpaperLook") == "tree" { UserDefaults.standard.removeObject(forKey: "wallpaperLook") } // an early look that is gone
         guard Welcome.isDue(UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")) else { return launch() }
         UserDefaults.standard.set(false, forKey: "welcomed")
         let window = NSWindow(contentViewController: NSHostingController(rootView: Welcome(quit: { NSApp.terminate(nil) }, done: { [weak self] in
