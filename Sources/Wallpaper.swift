@@ -26,7 +26,7 @@ struct Tube: NSViewRepresentable {
     /// The line that is sung at a moment and the one after it. Before the first line, and for songs without words, the song's name.
     static func words(_ track: Track?, _ lyrics: [LyricLine], at now: Date) -> [String] {
         guard let track else { return ["", ""] }
-        let position = track.position(at: now) + 0.15 // the eye is faster than the beam
+        let position = track.position(at: now) + 0.3 // the beam writes for so long, and the line is whole when its first word is sung
         guard let next = lyrics.firstIndex(where: { $0.time > position }) ?? (lyrics.isEmpty ? nil : lyrics.count), next > 0 else {
             return [[track.title, track.artist].filter { !$0.isEmpty }.joined(separator: " - "), lyrics.first?.text ?? ""]
         }
@@ -269,7 +269,7 @@ struct Tube: NSViewRepresentable {
             let pass = min(link.targetTimestamp - last, 0.1)
             last = link.targetTimestamp
             force += ((look.live ? 1 : 0) - force) * Float(min(pass * 6, 1))
-            if !guest { write(Tube.words(look.track, look.lyrics, at: .now)) }
+            if !guest { write(Tube.words(look.track, look.lyrics, at: .now - look.island.late)) }
             if look.color == "music" || look.color == "cover", look.island.heat != heat { heat = look.island.heat; aim = Self.colors(look, heat); tint() }
             blend(Float(pass))
             // In full flight only a tenth of its light comes through: every other frame is enough, for both pictures the same one.
@@ -401,7 +401,7 @@ struct Tube: NSViewRepresentable {
         /// The last picture; only while there is a seal the drawables can be read, otherwise they are faster.
         private var picture: MTLTexture?
         private func keep(_ drawable: CAMetalDrawable) { picture = screen.framebufferOnly ? nil : drawable.texture }
-        /// The lens covers everything under the seal and shows it bent, the words too; in flight there are none.
+        /// The lens covers everything under the seal and shows it bent, the words too; in flight they are its own.
         private func leap(_ pass: Float, _ top: Bool, _ stays: Bool, _ tempo: Float) {
             guard let seal else { return }
             if seal.on, lens == nil, setting("acidWarp"), let new = Lens(MetersView.gpu) {
@@ -428,6 +428,7 @@ struct Tube: NSViewRepresentable {
             seal.layer.transform = CATransform3DScale(CATransform3DMakeTranslation(CGFloat(off.x), -CGFloat(off.y), 0), k, k, 1) // in the shader y goes down
             CATransaction.commit()
             guard lens.jump.on else { return }
+            lens.sing(pass, at: (look.track?.position(at: .now - look.island.late) ?? 0) + 0.15, look.track == nil ? [] : look.lyrics)
             var parts: [Lens.Part] = []
             for (one, light) in [(other, other?.layer?.opacity ?? 0), (self, 1)] { if let one, let picture = one.picture { parts.append(.init(texture: picture, place: place(one.screen.frame), light: light)) } }
             let grid = figure ? 0.7 * min(lens.squeeze * 2, 1) : 1, ink = look.color == "cover" ? colors[190] : Self.plain(look)

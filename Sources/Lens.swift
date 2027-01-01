@@ -25,6 +25,7 @@ final class Lens {
 
         /// It was drawn in for a drop that has not come yet.
         private var coming = false
+        var waiting: Bool { on && coming }
 
         /// `seal`: it is there and whole. Up to three weaker seconds don't end the flight, nor does a track that is no longer at its top but still hard (`stays`), nor does a calm that waits for its drop; without music it ends at once and faster.
         /// `awaits`: the track runs up to a drop, so the space stays drawn in until it comes, and the drop itself throws it open.
@@ -80,10 +81,13 @@ final class Lens {
     /// Everything moves in it, so a dot to a point is sharp enough; each more would cost as much again.
     static let sharp: CGFloat = 1
     let layer = CAMetalLayer()
-    private let gpu: MTLDevice, show: MTLRenderPipelineState, light: MTLRenderPipelineState, text: MTLRenderPipelineState
+    private let gpu: MTLDevice, show: MTLRenderPipelineState, light: MTLRenderPipelineState, text: MTLRenderPipelineState, sings: MTLRenderPipelineState
     private let clouds: MTLTexture
     private var sheet: MTLTexture?, letters: [MTLTexture?] = [nil, nil], drawn: [CGImage?] = [nil, nil]
     private(set) var jump = Jump()
+    /// The song's words in flight, whether they wait for a drop, whether one just came, and whether there was a kick since the last frame.
+    private let chant = Chant()
+    private var calm = false, dropped = false, struck = false, near = 3.0
     /// What of the drop is still felt, how many there were, how much the calm holds back, and whether everything holds its breath.
     private var burst: Float = 0, seen = -1, brake: Float = 0, breath = false
     /// The leap into the flight, which is faster than the flight itself; a drop brings it back.
@@ -126,7 +130,7 @@ final class Lens {
     }
 
     init?(_ gpu: MTLDevice?) {
-        guard let gpu, let library = try? gpu.makeLibrary(source: Glass.shader + Self.shader, options: nil), let show = Glass.pipeline(library, "whole", "warp", .bgra8Unorm) else { return nil }
+        guard let gpu, let library = try? gpu.makeLibrary(source: Glass.shader + Self.shader + Chant.shader, options: nil), let show = Glass.pipeline(library, "whole", "warp", .bgra8Unorm), let sings = Glass.pipeline(library, "saying", "sings", .bgra8Unorm, (.one, .oneMinusSourceAlpha)) else { return nil }
         func part(_ fragment: String, _ mask: MTLColorWriteMask) -> MTLRenderPipelineState? {
             let all = MTLRenderPipelineDescriptor(), color = all.colorAttachments[0]!
             (all.vertexFunction, all.fragmentFunction, color.pixelFormat, color.writeMask) = (library.makeFunction(name: "part"), library.makeFunction(name: fragment), .bgra8Unorm, mask)
@@ -134,7 +138,7 @@ final class Lens {
             return try? gpu.makeRenderPipelineState(descriptor: all)
         }
         guard let light = part("light", [.red, .green, .blue]), let text = part("text", .alpha), let clouds = Self.clouds(gpu) else { return nil }
-        (self.gpu, self.show, self.light, self.text, self.clouds) = (gpu, show, light, text, clouds)
+        (self.gpu, self.show, self.light, self.text, self.sings, self.clouds) = (gpu, show, light, text, sings, clouds)
         (layer.device, layer.pixelFormat, layer.isOpaque, layer.isHidden, layer.opacity) = (gpu, .bgra8Unorm, true, true, 0)
         layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
     }
@@ -143,19 +147,20 @@ final class Lens {
     /// One that was foreseen counts for the real one, which follows at once.
     func kick(_ force: Float, soon: Bool = false) {
         guard jump.on, ages.min() > (soon ? 0.2 : 0.24), !soon || brake < 0.2 else { return } // in the calm before a drop nothing is foreseen
-        beat = min(force, 1)
+        (beat, struck) = (min(force, 1), true)
         if bassy, setting("acidLurch") { gas = max(gas, 0.5 + 0.5 * beat) }
         (ages[next], forces[next]) = (0, beat)
         next = (next + 1) % 4
     }
 
-    func end() { (jump, sheet, letters, drawn) = (Jump(), nil, [nil, nil], [nil, nil]); (layer.isHidden, layer.opacity) = (true, 0) }
+    func end() { (jump, sheet, letters, drawn) = (Jump(), nil, [nil, nil], [nil, nil]); chant.clear(); (layer.isHidden, layer.opacity) = (true, 0) }
 
     func step(_ pass: Float, _ meters: SoundMeters, live: Bool, seal: Bool, top: Bool, stays: Bool, awaits: Bool) {
         let was = jump.on, course = meters.lock.withLock { meters.course }, hears = live && course.settled && setting("acidBrake")
         // A rest only slows the flight down a little; it is held back for the last seconds before a drop.
         let drop = hears && seen >= 0 && course.drops > seen, tension = hears ? max(course.closing, 0.35 * course.lull) : 0, held = SIMD3(squeeze, flight, swell), flew = jump.flight
         (seen, breath, ahead) = (course.drops, hears && course.breath, hears ? course.ahead : nil)
+        near = Double(course.ahead ?? course.count.due ?? 3) - 0.3 // it takes a moment to gather
         burst = drop ? max(course.force, 0.7) : burst * exp(-pass / 0.7)
         front += pass
         opened += pass
@@ -171,8 +176,17 @@ final class Lens {
         jump.step(pass, live: live, seal: seal, top: top && (course.full || !setting("acidBrake")), stays: stays, waits: hears && course.waits, awaits: hears && awaits, climbs: hears && course.runup > 0.3, drop: drop)
         if drop, jump.flight > 0.5 { (beat, ages[next], forces[next], next, before, front) = (1, 0, 1.5, (next + 1) % 4, held, 0); opened = 0 }
         launch = flew == 0 && jump.flight > 0 ? 1 : launch * exp(-pass / 0.8)
+        dropped = drop || launch == 1
         if launch == 1, !drop { (before, front) = (SIMD3(squeeze, 0, 1), 0) }
-        if was, !jump.on { (sheet, letters, drawn) = (nil, [nil, nil], [nil, nil]) } // the memory goes back
+        if was, !jump.on { (sheet, letters, drawn) = (nil, [nil, nil], [nil, nil]); chant.clear() } // the memory goes back
+    }
+
+    /// `now`: the place in the song. Only the last seconds before a drop hold back as much as it takes for a line to gather.
+    func sing(_ pass: Float, at now: Double, _ lyrics: [LyricLine]) {
+        calm = !jump.ending && (jump.waiting || brake > (calm ? 0.3 : 0.45))
+        let ways = (UserDefaults.standard.string(forKey: "acidWords") ?? "").split(separator: ",").compactMap { Chant.Way(rawValue: String($0)) }
+        chant.step(pass, at: now, lyrics, ways: ways, flies: !calm && flight > 0.5, calm: calm && setting("acidPhrase"), left: near, drop: dropped, kick: struck)
+        struck = false
     }
 
     /// The lowest and the highest place of the sound in each column of the ring.
@@ -236,7 +250,7 @@ final class Lens {
             encoder.setRenderPipelineState(light)
             for part in parts where part.light > 0.01 && part.texture.usage.contains(.shaderRead) { put(part.texture, part.place, part.light) }
             encoder.setRenderPipelineState(text)
-            for (i, (_, place)) in words.enumerated() { if let texture = letters[i] { put(texture, place, (i == 0 ? 1 : 0.48) * (1 - jump.flight)) } }
+            for (i, (_, place)) in words.enumerated() { if let texture = letters[i] { put(texture, place, (i == 0 ? 1 : 0.48) * (1 - jump.flight) * (1 - chant.holds)) } }
             encoder.endEncoding()
         }
         if anew, let blit = commands.makeBlitCommandEncoder() { blit.generateMipmaps(for: sheet); blit.endEncoding() }
@@ -260,6 +274,7 @@ final class Lens {
             encoder.setFragmentTexture(sheet, index: 0)
             encoder.setFragmentTexture(clouds, index: 1)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            chant.draw(encoder, sings, half: Float(size.width / size.height) / 2, light: SIMD2(min(max(flight * 2 - 0.4, 0), 1), jump.shown), tense: charge * brake, beat: beat, surge: surge, time: time, tints: tints)
         }
         commands.present(drawable)
         commands.commit()

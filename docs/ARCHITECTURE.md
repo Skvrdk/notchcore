@@ -43,7 +43,7 @@ The current track comes another way. macOS answers only its own programs about i
 | Sound | `LiveWave`, `SoundMeters`, `Course`, `Recall` |
 | Strip and frame | `MetersView`, `ScreenFrame`, `NotchFlight` |
 | Edge light | `EdgeGlow`, `EdgeFire`, `EdgeLooks` |
-| Wallpaper | `Wallpaper`, `Beam` (stereo figures), `Shapes` and `Sketch` (line figures, plucking), `Formula` and `Plot`, `Seal` (pentagram), `Lens` (hyperspeed), `Glass` (glow) |
+| Wallpaper | `Wallpaper`, `Beam` (stereo figures), `Shapes` and `Sketch` (line figures, plucking), `Formula` and `Plot`, `Seal` (pentagram), `Lens` (hyperspeed), `Chant` (its lyrics), `Glass` (glow) |
 | Windows' toys | `Overlay` (what they share), `Toys`, `Drop` |
 | Colour | `Dye` |
 

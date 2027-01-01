@@ -68,7 +68,7 @@ struct Breach: Equatable {
     var emerging = false
     /// It fires over the wallpaper from there.
     var fires = false
-    private var tucked: Bool { folded && showsMeters && !expanded && alert == nil }
+    private var tucked: Bool { folded && showsMeters && !expanded }
     /// A window lies under the strip of meters.
     var covered = false
     /// How many tracks there have been: the frame can change its look with each.
@@ -94,6 +94,8 @@ struct Breach: Equatable {
     @ObservationIgnored var pulse: (Float) -> Void = { _ in }
     /// The same shortly before a beat that is foreseen, for the flight.
     @ObservationIgnored var foresee: (Float) -> Void = { _ in }
+    /// How much later than the player says the song is heard.
+    @ObservationIgnored var late = 0.0
     /// And for the drop.
     @ObservationIgnored let toys = NSHashTable<Overlay>.weakObjects()
     @ObservationIgnored var levels: ([Float]?) -> Void = { _ in }
@@ -173,7 +175,7 @@ struct Breach: Equatable {
     }
 
     var size: CGSize {
-        if tucked { return notch }
+        if tucked { return CGSize(width: notch.width + (alert == nil ? 0 : 200), height: notch.height) } // an alert only widens the notch
         if showsMeters { return CGSize(width: sides.left + notch.width + sides.right, height: expanded ? player.height : stripHeight + (showsPeek ? 20 : 0)) }
         if expanded { return player }
         return CGSize(width: notch.width + 2 * wing, height: notch.height + (showsPeek ? 22 : 0))
@@ -460,7 +462,7 @@ private extension AnyTransition {
 /// The island's outline, shared by the island and the edge light that runs around it.
 extension Island {
     var idle: Bool { !expanded && size == notch }
-    var corner: CGFloat { expanded ? 28 : pill ? 20 : showsPeek || showsMeters && !slim && !idle ? 16 : 10 }
+    var corner: CGFloat { expanded ? 28 : pill ? 20 : showsPeek || showsMeters && !slim && !idle && !tucked ? 16 : 10 }
     var flare: CGFloat { pill || idle ? 0 : expanded ? 12 : 6 }
 
     /// Growing may bounce. Shrinking must not: past its final size the island would visibly correct its edges.

@@ -161,6 +161,8 @@ struct MetersView: NSViewRepresentable {
         private var wild = SIMD2<Float>.zero
         /// It takes the strip over while the wallpaper flies; made with the first flight.
         private var nose: NotchFlight?, building = false, emerged = 0.0
+        /// How much wider the notch is on each side for an alert in flight: as drawn right now, or eased while the strip is not folded.
+        private var wing = 0.0, unalerted = 1.0
         private var fades = [Float](repeating: 0, count: Kind.allCases.count)
         var look: MetersView { didSet { if oldValue.reach != look.reach || oldValue.form != look.form { needsLayout = true } } }
 
@@ -398,12 +400,16 @@ struct MetersView: NSViewRepresentable {
                 building = true
                 DispatchQueue.global(qos: .userInitiated).async { let new = NotchFlight(MetersView.gpu); DispatchQueue.main.async { self.nose = new } }
             }
-            nose?.step(Float(pass), look.island.flight, free: !opened && look.cleared.left + look.cleared.right == 0, leaving: !look.island.showsMeters, now: CACurrentMediaTime())
+            nose?.step(Float(pass), look.island.flight, free: !opened && look.island.nextEvent == nil, leaving: !look.island.showsMeters, now: CACurrentMediaTime())
             if look.island.folded != (nose?.folded ?? false) {
                 (look.island.emerging, emerged) = (look.island.folded, now)
                 look.island.folded.toggle()
             } else if look.island.emerging, now - emerged > 1.4 { look.island.emerging = false }
             if look.island.fires != (nose?.fires ?? false) { look.island.fires.toggle() }
+            unalerted = look.island.alert == nil ? unalerted + min(pass, 1 / 30) : 0
+            let widens = unalerted < 0.18 // the alert fades before the notch narrows
+            wing += ((widens ? 100 : 0) - wing) * (1 - exp(-pass / 0.09))
+            if !widens, wing < 0.5 { wing = 0 }
             var wave = [SIMD2<Float>](repeating: .zero, count: nose?.on == true ? NotchFlight.points : 0)
 
             let meters = look.island.meters
@@ -450,8 +456,9 @@ struct MetersView: NSViewRepresentable {
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count)
             if let nose, nose.on {
                 let notch = look.island.notch, tall = look.form == .slim ? notch.height : MetersView.height
-                nose.draw(encoder, SIMD2(Float(screen.frame.width), Float(bounds.height)), notch: SIMD3(Float(bounds.width / 2 - screen.frame.minX), Float(notch.width / 2), Float(notch.height)),
-                          sides: SIMD2(Float(look.reach.left), Float(look.reach.right)), tall: Float(tall), scale: Float(scale), wave)
+                let wing = wing > 0 && look.island.folded ? min(max((look.island.drawn.x - notch.width) / 2, 0), 110) : wing
+                nose.draw(encoder, SIMD2(Float(screen.frame.width), Float(bounds.height)), notch: SIMD3(Float(bounds.width / 2 - screen.frame.minX), Float(notch.width / 2 + wing), Float(notch.height)),
+                          sides: SIMD2(Float(max(look.reach.left - wing, 0)), Float(max(look.reach.right - wing, 0))), tall: Float(tall), scale: Float(scale), wave)
             }
             encoder.endEncoding()
             CATransaction.begin()

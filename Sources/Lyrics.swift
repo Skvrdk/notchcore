@@ -1,7 +1,9 @@
 import AppKit
 
 struct LyricLine: Equatable {
-    var time: Double, text: String
+    struct Word: Equatable { var time: Double, text: String }
+    /// `words`: when each of them is sung, if the database knows.
+    var time: Double, text: String, words: [Word] = []
 
     /// Lines like "[01:02.50] words"; one line may be sung at several times.
     static func parse(_ text: String) -> [LyricLine] {
@@ -17,12 +19,74 @@ struct LyricLine: Equatable {
         }.sorted { $0.time < $1.time }
     }
 
-    private struct Song: Decodable { var duration: Double?, syncedLyrics: String? }
+    /// The database's own file, YAML that always looks the same: lines with their times, and in them the words with theirs.
+    /// shortcut: reads only this one layout; anything else gives nothing, and the plain lines are taken. Use a real parser if the file changes.
+    static func parse(file: String) -> [LyricLine] {
+        func plain(_ text: Substring) -> String {
+            let text = text.drop { $0 == " " }
+            if text.hasPrefix("\"") { return (try? JSONDecoder().decode(String.self, from: Data(text.utf8))) ?? "" }
+            return text.hasPrefix("'") && text.hasSuffix("'") && text.count > 1 ? String(text.dropFirst().dropLast()).replacing("''", with: "'") : String(text)
+        }
+        var out: [LyricLine] = [], end = 0.0, inside = false, deep = false, open = false, fresh = false
+        for row in file.split(whereSeparator: \.isNewline) {
+            guard row.hasPrefix(" ") || row.hasPrefix("-") else { inside = row.hasPrefix("lines:"); continue }
+            guard inside else { continue }
+            let field = row.drop { $0 == " " }
+            if field.hasPrefix("- text:") {
+                deep = row.hasPrefix(" ")
+                let text = plain(field.dropFirst(7))
+                if !deep { out.append(LyricLine(time: -1, text: text.trimmingCharacters(in: .whitespaces))); open = false; continue }
+                guard let last = out.indices.last else { return [] }
+                // A word in syllables stays one; Chinese and Japanese have no spaces.
+                fresh = !open || out[last].words.isEmpty
+                if fresh { out[last].words.append(Word(time: -1, text: text.trimmingCharacters(in: .whitespaces))) } else { out[last].words[out[last].words.count - 1].text += text.trimmingCharacters(in: .whitespaces) }
+                open = !text.hasSuffix(" ") && !text.unicodeScalars.contains { $0.value > 0x2E80 }
+            } else if field.hasPrefix("start_ms:"), let ms = Double(field.dropFirst(9).trimmingCharacters(in: .whitespaces)), let last = out.indices.last {
+                if deep { if fresh { out[last].words[out[last].words.count - 1].time = ms / 1000 } } else {
+                    out[last].time = ms / 1000
+                    if end > 0, ms / 1000 - end > 4 { out.insert(LyricLine(time: end, text: ""), at: last) } // a pause
+                }
+            } else if !deep, field.hasPrefix("end_ms:"), let ms = Double(field.dropFirst(7).trimmingCharacters(in: .whitespaces)) { end = ms / 1000 }
+        }
+        for i in out.indices { out[i].words.removeAll { $0.time < 0 || $0.text.isEmpty } }
+        return out.filter { $0.time >= 0 }.sorted { $0.time < $1.time }
+    }
 
-    /// The version of the song closest in length: the words of another one would come at the wrong time. A few seconds are mostly silence at the end.
+    private struct Song: Decodable {
+        var duration: Double?, syncedLyrics: String?, lyricsfile: String?
+        /// With the time of each word if most of them are there: the file may part the lines in another way.
+        var lines: [LyricLine] {
+            let lines = parse(syncedLyrics ?? ""), file = parse(file: lyricsfile ?? "")
+            func letters(_ texts: [String]) -> Int { texts.reduce(0) { $0 + $1.count(where: \.isLetter) } }
+            let timed = letters(file.flatMap(\.words).map(\.text))
+            return timed > 0 && timed * 10 >= max(letters(lines.map(\.text)), letters(file.map(\.text))) * 8 ? file : lines
+        }
+    }
+
+    /// The versions of the same length: the words of another recording would come at the wrong time. If there are none, the length that most have:
+    /// silence at the end may differ, and a player that blends its tracks reports them some seconds shorter.
     static func pick(_ data: Data, duration: Double) throws -> [LyricLine] {
-        let songs = try JSONDecoder().decode([Song].self, from: data).map { (off: abs(($0.duration ?? 0) - duration), lines: parse($0.syncedLyrics ?? "")) }
-        return songs.filter { $0.off <= 8 && !$0.lines.isEmpty }.min { $0.off < $1.off }?.lines ?? []
+        let all = try JSONDecoder().decode([Song].self, from: data).map { (length: $0.duration ?? 0, lines: $0.lines) }.filter { abs($0.length - duration) <= 8 && !$0.lines.isEmpty }
+        // The times of the words come from the sound itself, those of the lines from somebody's hand: up to a second away.
+        let timed = all.filter { $0.lines.contains { !$0.words.isEmpty } }
+        for some in [timed, all] {
+            let same = some.filter { abs($0.length - duration) <= 1.5 }
+            if !same.isEmpty { return agreed(same.map(\.lines)) }
+        }
+        let some = timed.isEmpty ? all : timed
+        return agreed(some.map { one in some.filter { abs($0.length - one.length) <= 1 } }.max { $0.count < $1.count }?.map(\.lines) ?? [])
+    }
+
+    /// People timed the same song up to a second apart: the version in the middle of all of them is the likeliest to be right.
+    static func agreed(_ versions: [[LyricLine]]) -> [LyricLine] {
+        guard let first = versions.first else { return [] }
+        func key(_ line: LyricLine) -> String { line.text.lowercased().filter(\.isLetter) }
+        let times = Dictionary(grouping: first.filter { !key($0).isEmpty }, by: key).mapValues { $0.map(\.time) }
+        let shifts = versions.compactMap { lines -> (off: Double, lines: [LyricLine])? in
+            let offs = lines.compactMap { line in times[key(line)]?.map { line.time - $0 }.min { abs($0) < abs($1) } }.sorted()
+            return offs.count * 2 < first.count ? nil : (offs[offs.count / 2], lines)
+        }.sorted { $0.off < $1.off }
+        return shifts.isEmpty ? first : shifts[(shifts.count - 1) / 2].lines
     }
 
     /// "Song - Remastered 2011" and "Song (feat. Someone)" are just "Song" elsewhere.

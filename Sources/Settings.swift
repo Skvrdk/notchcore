@@ -8,7 +8,7 @@ import SwiftUI
 let defaultSettings: [String: Any] = [
     "extraWidth": 2.0, "extraHeight": 1.0, "outline": false, "pill": true, "screen": "notch", "fullscreen": true,
     "openOnHover": true, "hoverDelay": 0.18, "haptics": true, "swipeTracks": true, "swipeInvert": true,
-    "music": true, "musicHidesInFullscreen": true, "peek": true, "extraControls": true, "soundShift": 0.0,
+    "music": true, "musicHidesInFullscreen": true, "peek": true, "stayAwake": true, "extraControls": true, "soundShift": 0.0,
     "liveWave": true, "meters": true, "meterFrame": true, "frameLook": "all", "frameCover": true,
     "wallpaper": true, "wallpaperLook": "wave", "scopeColor": "cover", "lyrics": true, "lyricsWeb": false, "wallTurn": true, "wallPluck": true,
     "wallSketch": true, "wallSketchEvery": 20.0, "wallSketches": Shapes.all.map(\.0).joined(separator: ","),
@@ -17,7 +17,7 @@ let defaultSettings: [String: Any] = [
     "windowWave": true, "drop": true, "toy": "bolts", "toyTurns": false,
     "acid": !flashesHurt, "acidForce": 0.7, "acidEffects": true, "acidTwins": false, "acidCount": true, "acidFrom": 0.9, "acidGrid": true, "acidBlow": true, "acidNoise": true,
     "acidBolts": 0.3, "acidSides": true, "acidCursor": true, "acidLure": true, "acidPress": true,
-    "acidSeal": true, "acidWarp": true, "acidAway": 2.0, "acidNotch": "reactor", "acidLurch": true, "acidBrake": true, "acidMemory": true,
+    "acidSeal": true, "acidWarp": true, "acidAway": 2.0, "acidNotch": "reactor", "acidLurch": true, "acidBrake": true, "acidMemory": true, "acidWords": Chant.flights.map(\.0).joined(separator: ","), "acidPhrase": true,
     "acidBreak": true, "acidLasts": 1.5, "acidPause": 3.0, "acidParts": Breach.usual,
     "hudVolume": true, "hudBrightness": true, "hudPercent": false,
     "alertBattery": true, "alertDevice": true, "alertDuration": 2.0,
@@ -155,6 +155,7 @@ struct SettingsView: View {
     @AppStorage("wallpaperLook") private var wallpaperLook = "wave"
     @AppStorage("scopeColor") private var scopeColor = "cover"
     @AppStorage("lyrics") private var lyrics = true
+    @AppStorage("stayAwake") private var stayAwake = true
     @AppStorage("lyricsWeb") private var lyricsWeb = false
     @AppStorage("wallTurn") private var wallTurn = true
     @AppStorage("wallPluck") private var wallPluck = true
@@ -192,6 +193,8 @@ struct SettingsView: View {
     @AppStorage("acidLurch") private var acidLurch = true
     @AppStorage("acidBrake") private var acidBrake = true
     @AppStorage("acidMemory") private var acidMemory = true
+    @AppStorage("acidWords") private var acidWords = Chant.flights.map(\.0).joined(separator: ",")
+    @AppStorage("acidPhrase") private var acidPhrase = true
     @AppStorage("acidBreak") private var acidBreak = true
     @AppStorage("acidLasts") private var acidLasts = 1.5
     @AppStorage("acidPause") private var acidPause = 3.0
@@ -323,14 +326,14 @@ struct SettingsView: View {
     private func percent(_ x: Double) -> String { x.formatted(.percent.precision(.fractionLength(0))) }
     private func seconds(_ x: Double) -> String { String(localized: "\(x.formatted(.number.precision(.fractionLength(0...2)))) с") }
 
-    /// A tick for each of `some`; `names` holds the ticked ones out of `all`; with `kind` before its name each has a preview.
+    /// A tick for each of `some`; `names` holds the ticked ones out of `all`; with `kind` before its name each has a preview; those of the flight share one.
     private func ticks(_ some: [(String, String)], of all: [String], _ names: Binding<String>, _ kind: String) -> some View {
         let on = Set(names.wrappedValue.split(separator: ",").map(String.init))
         return ForEach(some, id: \.0) { one in
             Toggle(one.1, isOn: Binding { on.contains(one.0) } set: { add in
                 names.wrappedValue = all.filter { $0 == one.0 ? add : on.contains($0) }.joined(separator: ",")
             })
-            .onHover { if $0 { seen = one.0.contains(".") ? one.0 : kind + "." + one.0 } }
+            .onHover { if $0 { seen = kind == "warp" ? kind : one.0.contains(".") ? one.0 : kind + "." + one.0 } }
         }
     }
     /// The same behind one line, for the long lists.
@@ -402,6 +405,7 @@ struct SettingsView: View {
             if music {
                 row("Скрывать в полном экране", nil, $musicHidesInFullscreen)
                 row("Название при смене трека", nil, $peek)
+                row("Не гасить экран, пока играет музыка", "Mac не засыпает и не блокируется сам. Быстрее садится батарея.", $stayAwake)
             }
             row("Дополнительные кнопки в плеере", "«Вперемешку» и «повтор», для подкастов переход на 15 секунд. Есть не в каждом плеере.", $extraControls)
         }
@@ -582,6 +586,12 @@ struct SettingsView: View {
                 LabeledContent("Запомнено треков: \(remembered)") {
                     Button("Забыть все") { Recall.forget(); remembered = Recall.count }.disabled(remembered == 0)
                 }.onAppear { remembered = Recall.count }
+            }
+            if lyrics {
+                folded("Слова песни в полёте", Chant.flights, $acidWords, "warp") // each line in the next way
+                if acidBrake { row("Дроп разбивает строку", "В затишье она собирается вокруг пентаграммы.", $acidPhrase) }
+            } else {
+                Text("Здесь могут лететь слова песни: включи «Показывать слова» в разделе «Обои».").foregroundStyle(.secondary)
             }
         }
     }

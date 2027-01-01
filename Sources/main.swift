@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         wave.meters = island.meters
         menuBar.onChange = { [weak self] in self?.island.fit(left: $0, right: $1, covered: $2, edged: $3) }
+        wave.onLate = { [weak self] in self?.island.late = $0 }
         wave.onSoon = { [weak self] in self?.island.foresee($0) }
         wave.onBeat = { [weak self] force in self?.island.kick(force); self?.island.beat(force); self?.island.hit(force); self?.island.pulse(force); self?.island.toys.allObjects.forEach { $0.beat(force) } }
         island.openSettings = { [weak self] in self?.showSettings() }
@@ -148,8 +149,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var glowJumps: Bool { setting("glow") && setting("glowMusic") }
 
     /// Listens only while the bars or the light are in use.
+    private var awake: NSObjectProtocol?
     private func updateWave() {
         if let screen = panel.screen { menuBar.watch(setting("meters") && island.showsMusic, screen: screen.frame, notch: island.notch.width) }
+        // The sound itself keeps the Mac awake, but not its screen.
+        let watched = setting("stayAwake") && setting("music") && island.track?.isPlaying == true
+        if watched, awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled], reason: "Music is playing") }
+        if !watched, let held = awake { ProcessInfo.processInfo.endActivity(held); awake = nil }
         guard waveOn else { return }
         let lit = glowJumps && !island.fullScreen && island.track?.isPlaying == true
         if lit || needsSound && island.showsMusic { wave.start() } else { wave.stop() }
@@ -728,6 +734,48 @@ func selfTest() {
     let free = MenuBar.room(around: [10...44, 403...477, 1215...1253, 1572...1712], notch: 187, width: 1710)
     precondition(free.left == 855 - 93.5 - 477 - 12 && free.right == 1215 - 855 - 93.5 - 12)
     precondition(MenuBar.room(around: [10...700, 950...1000, 1300...1340], notch: 187, width: 1710).right == 0)
+    let verse = Chant.pieces("Louder than the dark, tonight we fly!", from: 10, to: 14)
+    precondition(verse.map(\.text).joined(separator: " ") == "LOUDER THAN THE DARK TONIGHT WE FLY" && verse[0].at == 10 && verse.allSatisfy { $0.lasts > 0.27 } && verse.last!.at + verse.last!.lasts < 14)
+    precondition(zip(verse, verse.dropFirst()).allSatisfy { abs($0.at + $0.lasts - $1.at) < 1e-6 } && Chant.pieces("♪ ...", from: 0, to: 9).isEmpty && Chant.pieces("a b c d e f g h", from: 0, to: 0.5).count == 1)
+    for count in 1...14 { // beside the seal and its ring, inside the screen
+        for (place, wide) in zip(Chant.places(.init(repeating: 4, count: count)), repeatElement(Float(4), count: count)) {
+            let half = SIMD2(wide, 1) * place.size / 2, near = SIMD2(max(abs(place.spot.x) - half.x, 0), max(abs(place.spot.y) - half.y, 0))
+            precondition(abs(place.spot.x) + half.x < 0.77 && abs(place.spot.y) + half.y < 0.55 && (near.x * near.x + near.y * near.y).squareRoot() > 0.36)
+        }
+    }
+    let chant = Chant(), sheet = [LyricLine(time: 1, text: "one two three"), LyricLine(time: 4, text: "four five"), LyricLine(time: 7, text: "")]
+    var flew: [String] = []
+    for i in 0..<360 { // each word flies once, each line in its own way; in the calm the last line gathers, and only the drop smashes it
+        let now = Double(i) / 60, before = chant.shown.count
+        chant.step(1 / 60, at: now, sheet, ways: [.towards, .walls], flies: true, calm: false, left: 3, drop: false, kick: i % 30 == 24)
+        if chant.shown.count > before || i % 60 == 0, let last = chant.shown.last, flew.last != last.text { flew.append(last.text); precondition(last.way == (now < 3.8 ? .towards : .walls)) }
+    }
+    precondition(flew == ["ONE", "TWO", "THREE", "FOUR", "FIVE"])
+    for i in 0..<120 { chant.step(1 / 60, at: 7 + Double(i) / 60, sheet, ways: [.towards], flies: false, calm: true, left: 3, drop: false, kick: false) }
+    precondition(chant.shown.map(\.text) == ["FOUR", "FIVE"] && chant.shown.allSatisfy { $0.way == .phrase && !$0.broken } && chant.holds > 0.9)
+    chant.step(1 / 60, at: 9, sheet, ways: [.towards], flies: true, calm: true, left: 3, drop: true, kick: true)
+    precondition(chant.shown.count == 2 && chant.shown.allSatisfy(\.broken))
+    for i in 1..<90 { chant.step(1 / 60, at: 9 + Double(i) / 60, sheet, ways: [.towards], flies: true, calm: i < 6, left: 3, drop: false, kick: false) }
+    precondition(chant.shown.isEmpty && chant.holds < 0.1)
+    precondition(Chant.halves("LOUDER", .gate) == ["LOU", "DER"] && Chant.halves("DARK TONIGHT", .gate) == ["DARK", "TONIGHT"] && Chant.halves("I", .gate) == ["I", "I"] && Chant.halves("LOUDER", .bolt) == ["LOUDER"])
+    let flights = Chant.flights.compactMap { Chant.Way(rawValue: $0.0) }, five = (0..<5).map { LyricLine(time: Double($0) * 2, text: "louder") }
+    var flown: Set<Chant.Way> = [] // a gate shows two halves at once
+    for i in 0..<600 { chant.step(1 / 60, at: Double(i) / 60, five, ways: flights, flies: true, calm: false, left: 3, drop: false, kick: false); flown.formUnion(chant.shown.map(\.way)) }
+    precondition(flown == Set(flights) && flights.count == 4) // each line in the next way
+    chant.clear() // a long line before a near drop: only its end that is still sung in time, and the rest once that is over
+    let long = [LyricLine(time: 0, text: "one two three four five six seven eight nine ten eleven twelve")]
+    chant.step(1 / 60, at: 3, long, ways: [], flies: false, calm: true, left: 1, drop: false, kick: false)
+    let end = chant.shown.map(\.text), all = Chant.pieces(long[0].text, from: 0, to: 5)
+    precondition(end.count <= 6 && !end.isEmpty && end.last == all.last { $0.at < 4 }?.text && end.last != all.last?.text)
+    for i in 0..<120 { chant.step(1 / 60, at: 3 + Double(i) / 60, long, ways: [], flies: false, calm: true, left: 1, drop: false, kick: false) }
+    precondition(chant.shown.last?.text == all.last?.text && !chant.shown.contains { $0.text == end.last })
+    let flying = Island()
+    (flying.track, flying.sounding, flying.folded) = (track, true, true)
+    if flying.showsMeters { // in flight an alert only widens the notch
+        precondition(flying.size == flying.notch && flying.shift == 0)
+        flying.alert = .volume(0.5)
+        precondition(flying.size == CGSize(width: flying.notch.width + 200, height: flying.notch.height) && flying.shift == 0)
+    }
     let listener = Island()
     let looks = ["a", "a", "b", "", "c", "d"].map { title in // a pause, then a gap between two tracks
         track.title = title
@@ -823,6 +871,21 @@ func selfTest() {
     precondition(Welcome.isDue(nil) && Welcome.isDue(["NSWindow Frame": 1]) && !Welcome.isDue(["welcomed": true]) && !Welcome.isDue(["toy": "sand"]) && Welcome.isDue(["welcomed": false, "toy": "sand"]))
     let words = LyricLine.parse("[ar: X]\n[00:12.50] one\n[01:02.00][00:20.00]two\r\n[00:30.00]\nno time")
     precondition(words == [.init(time: 12.5, text: "one"), .init(time: 20, text: "two"), .init(time: 30, text: ""), .init(time: 62, text: "two")])
+    func timed(_ shift: Double) -> [LyricLine] { (0..<9).map { LyricLine(time: Double($0) * 3 + shift, text: "line \(["a", "b", "c"][$0 % 3])\(["x", "y", "z"][$0 / 3])") } }
+    precondition(LyricLine.agreed([timed(-0.7), timed(0), timed(0.1), timed(0.1), timed(3)]) == timed(0.1) && LyricLine.agreed([]).isEmpty && LyricLine.agreed([timed(0), [LyricLine(time: 5, text: "another")]]) == timed(0))
+    // The time of each word: syllables join, a pause makes an empty line, and such a version is taken before a nearer one without them.
+    let yaml = "version: '1.0'\nlines:\n- text: \"Two sum\\\"mers \"\n  start_ms: 1000\n  end_ms: 2500\n  words:\n  - text: 'Two '\n    start_ms: 1050\n  - text: sum\n    start_ms: 1500\n  - text: 'mers '\n    start_ms: 1700\n- text: it''s 夜に\n  start_ms: 9000\n  end_ms: 9900\n  words:\n  - text: 'it''s '\n    start_ms: 9000\n  - text: 夜\n    start_ms: 9400\n  - text: に\n    start_ms: 9700\n"
+    let timedWords = LyricLine.parse(file: yaml)
+    precondition(timedWords.map(\.time) == [1, 2.5, 9] && timedWords[0].text == "Two sum\"mers" && timedWords[1].text.isEmpty)
+    precondition(timedWords[0].words == [.init(time: 1.05, text: "Two"), .init(time: 1.5, text: "summers")] && timedWords[2].words.map(\.text) == ["it's", "夜", "に"] && LyricLine.parse(file: "lines:\n- text: |\n").isEmpty)
+    precondition(Chant.pieces("", from: 1, to: 2.5, sung: timedWords[0].words) .map { "\($0.text) \($0.at) \(($0.lasts * 100).rounded())" } == ["TWO 1.05 45.0", "SUMMERS 1.5 100.0"])
+    let found = try! JSONSerialization.data(withJSONObject: [["duration": 180, "syncedLyrics": "[00:01.40]Two summers\n[00:09.40]it's"], ["duration": 181, "syncedLyrics": "[00:01.40]Two summers\n[00:09.40]it's", "lyricsfile": yaml], ["duration": 186, "lyricsfile": yaml.replacing("1000", with: "3000")]])
+    precondition(try! LyricLine.pick(found, duration: 180) == timedWords && LyricLine.pick(found, duration: 175) == timedWords)
+    let blended = Data(#"[{"duration":212,"syncedLyrics":"[00:01.00]other"},{"duration":220,"syncedLyrics":"[00:03.00]it"},{"duration":219.97,"syncedLyrics":"[00:03.00]it"}]"#.utf8) // a player that blends says 214.97 of 219.97
+    precondition(try! LyricLine.pick(blended, duration: 214.97).first?.text == "it" && LyricLine.pick(blended, duration: 212.4).first?.text == "other")
+    // The same line in a slow song and in a fast one with long pauses.
+    let slow = Chant.pace((0..<9).map { LyricLine(time: Double($0) * 6, text: "nothing but the morning sun") }), fast = Chant.pace((0..<9).map { LyricLine(time: Double($0 / 2) * 6 + Double($0 % 2) * 1.2, text: "nothing but the morning sun") })
+    precondition(Chant.pieces("a \u{43E}\u{434}\u{438}\u{43D}\u{43E}\u{43A}\u{43E} \u{5B}", from: 0, to: 9).map(\.lasts).reduce(0, +) > 0.8 && slow > 0.2 && fast < 0.06 && Chant.pieces("nothing but the morning sun", from: 0, to: 6, pace: fast).map(\.lasts).reduce(0, +) < 1.3)
     precondition(LyricLine.names("Song (feat. B)", "A, B") == [["Song (feat. B)", "A, B"], ["Song", "A, B"], ["Song", "A"]] && LyricLine.names("Song", "A") == [["Song", "A"]])
     let songs = Data(#"[{"duration":200,"syncedLyrics":"[00:01.00]long"},{"duration":181.5,"syncedLyrics":"[00:01.00]near"},{"duration":180,"syncedLyrics":null}]"#.utf8)
     precondition(LyricLine.names("A - Song (Official Video)", "Label", web: true) == [["Song (Official Video)", "A"], ["Song", "A"], ["A - Song (Official Video)", "Label"]] && LyricLine.names("Song", "A - Topic", web: true) == [["Song", "A"]])

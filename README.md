@@ -31,6 +31,7 @@ Notchcore turns the notch of a MacBook into a player, a set of indicators and a 
 - Alerts for charging, low battery and a new sound output.
 - Upcoming calendar events and the weather.
 - On a screen without a notch it shows a small capsule instead.
+- The screen stays on while music plays. You can turn this off in Settings → Music.
 
 ![The open player with meters on both sides](docs/images/player.gif)
 
@@ -42,7 +43,7 @@ Notchcore turns the notch of a MacBook into a player, a set of indicators and a 
 - **Frame** around the screen in the same style, in six looks.
 - **Live wallpaper**: a wave on an oscilloscope grid, or stereo figures, with synced lyrics below. Formulas that rewrite themselves on the beat appear beside it, each with its own graph.
 - **Toys on windows**: sand, strings, cubes, lightning, drops, a seismograph and others. They hold on to the edges of real windows and let clicks through.
-- **Hardness effects**: Notchcore measures how dense and distorted the sound is. The harder the track, the wilder the colours; at 100 % a pentagram appears and the space folds into hyperspeed.
+- **Hardness effects**: Notchcore measures how dense and distorted the sound is. The harder the track, the wilder the colours; at 100 % a pentagram appears and the space folds into hyperspeed. The words of the song fly along, each when it is sung if the database knows the time, and the drop smashes the line that gathered before it.
 - **Edge light** around the screen and the notch: smooth light, fire, waves, a comet and more.
 
 The settings show a short preview of each effect. Those that flicker play only after a click.

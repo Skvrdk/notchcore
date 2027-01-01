@@ -236,6 +236,8 @@ final class LiveWave {
     var onBeat: (Float) -> Void = { _ in }
     /// Called on the main queue a moment before a beat, so that a picture is there together with its sound.
     var onSoon: (Float) -> Void = { _ in }
+    /// How much later than the player says the song is heard, with the shift that the user has set.
+    var onLate: (Double) -> Void = { _ in }
 
     /// The strip of meters measures the same sound in its own way.
     var meters: SoundMeters?
@@ -352,6 +354,7 @@ final class LiveWave {
     /// Called on `queue`: headphones without a wire play later than the tap hears, and the pictures have to wait for them.
     private func adjust() {
         let late = Self.lateness(), shift = number("soundShift") / 1000, new = Self.delay(late, shift: shift), portion = Self.read(device, kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal, UInt32(0))
+        DispatchQueue.main.async { self.onLate(min(late + shift, 1)) }
         sound.async {
             self.lead = Self.lead(late, shift: shift)
             guard abs(new - self.delay) > 0.004 || self.lastReport == 0 else { return }
