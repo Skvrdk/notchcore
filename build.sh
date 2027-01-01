@@ -2,7 +2,7 @@
 # Builds Notchcore.app next to this script. Needs only the Xcode Command Line Tools.
 set -e
 cd "$(dirname "$0")"
-VERSION=1.1 # raise it for each release; installer.sh reads it from the app
+VERSION=1.1.1 # raise it for each release; installer.sh reads it from the app
 APP=Notchcore.app/Contents
 rm -rf Notchcore.app
 mkdir -p "$APP/MacOS" "$APP/Frameworks" "$APP/Resources"

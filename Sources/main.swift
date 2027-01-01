@@ -881,6 +881,9 @@ func selfTest() {
     precondition(Chant.pieces("", from: 1, to: 2.5, sung: timedWords[0].words) .map { "\($0.text) \($0.at) \(($0.lasts * 100).rounded())" } == ["TWO 1.05 45.0", "SUMMERS 1.5 100.0"])
     let found = try! JSONSerialization.data(withJSONObject: [["duration": 180, "syncedLyrics": "[00:01.40]Two summers\n[00:09.40]it's"], ["duration": 181, "syncedLyrics": "[00:01.40]Two summers\n[00:09.40]it's", "lyricsfile": yaml], ["duration": 186, "lyricsfile": yaml.replacing("1000", with: "3000")]])
     precondition(try! LyricLine.pick(found, duration: 180) == timedWords && LyricLine.pick(found, duration: 175) == timedWords)
+    let holed = LyricLine(time: 5, text: "late one", words: [.init(time: 5, text: "late"), .init(time: 21, text: "one")]), after = LyricLine(time: 29, text: "next", words: [.init(time: 29, text: "next")])
+    precondition(LyricLine.mended([holed, after], by: [[.init(time: 5, text: "Late one")], [.init(time: 25.5, text: "Late one!"), .init(time: 60, text: "late one")]]) == [.init(time: 25.5, text: "late one"), after])
+    precondition(LyricLine.mended([holed, after], by: [[.init(time: 5.1, text: "late one"), .init(time: 60, text: "late one")]]) == [holed, after])
     let blended = Data(#"[{"duration":212,"syncedLyrics":"[00:01.00]other"},{"duration":220,"syncedLyrics":"[00:03.00]it"},{"duration":219.97,"syncedLyrics":"[00:03.00]it"}]"#.utf8) // a player that blends says 214.97 of 219.97
     precondition(try! LyricLine.pick(blended, duration: 214.97).first?.text == "it" && LyricLine.pick(blended, duration: 212.4).first?.text == "other")
     // The same line in a slow song and in a fast one with long pauses.
